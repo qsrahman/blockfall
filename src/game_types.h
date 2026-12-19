@@ -1,14 +1,6 @@
 #pragma once
 
-#include <array>
-#include <cstdint>
-
 namespace blockfall {
-
-inline constexpr int kBoardWidth = 10;
-inline constexpr int kVisibleRows = 20;
-inline constexpr int kHiddenRows = 2;
-inline constexpr int kBoardHeight = kVisibleRows + kHiddenRows;  // 22
 
 inline constexpr int kPreviewCount = 5;
 inline constexpr int kLockDelayMs = 500;
@@ -17,23 +9,6 @@ inline constexpr int kDasMs = 150;
 inline constexpr int kArrMs = 30;
 inline constexpr int kSoftDropCellsPerSecond = 60;  // 1 cell per 1/60s
 inline constexpr int kSprintLineGoal = 40;
-
-enum class TetrominoType : std::uint8_t {
-    I,
-    O,
-    T,
-    J,
-    L,
-    S,
-    Z,
-};
-
-enum class Rotation : std::uint8_t {
-    Spawn = 0,
-    Right = 1,
-    Reverse = 2,
-    Left = 3,
-};
 
 enum class GameMode {
     Marathon,
@@ -47,24 +22,6 @@ enum class GameState {
     GameOver,
     Completed,
 };
-
-struct CellPosition {
-    int x = 0;
-    int y = 0;
-};
-
-struct Piece {
-    TetrominoType type = TetrominoType::I;
-    Rotation rotation = Rotation::Spawn;
-    int x = 0;
-    int y = 0;
-};
-
-using PieceCells = std::array<CellPosition, 4>;
-
-inline std::uint8_t cellFor(TetrominoType type) {
-    return static_cast<std::uint8_t>(static_cast<std::uint8_t>(type) + 1);
-}
 
 struct InputFrame {
     bool moveLeftPressed = false;

@@ -1,5 +1,7 @@
 #include "piece.h"
 
+#include "board.h"
+
 #include <array>
 #include <cstddef>
 

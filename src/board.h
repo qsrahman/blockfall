@@ -1,11 +1,17 @@
 #pragma once
 
-#include "game_types.h"
+#include "piece.h"
 
 #include <array>
 #include <cstdint>
+#include <cstddef>
 
 namespace blockfall {
+
+inline constexpr int kBoardWidth = 10;
+inline constexpr int kVisibleRows = 20;
+inline constexpr int kHiddenRows = 2;
+inline constexpr int kBoardHeight = kVisibleRows + kHiddenRows;  // 22
 
 class Board {
 public:

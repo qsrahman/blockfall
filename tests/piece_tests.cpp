@@ -1,4 +1,5 @@
 #include "piece.h"
+#include "board.h"
 #include "test_support.h"
 
 #include <algorithm>

@@ -1,5 +1,3 @@
-#include "game_types.h"
-
 #include <raylib.h>
 
 int main() {
