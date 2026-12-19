@@ -144,7 +144,7 @@ Slices:
 - [x] **2.1 Minimal `Game` state + spawn/game-over**
   - `start/update/restart`, active piece spawn, blocked-spawn top-out, queue/board wiring.
   - Tests: new run reset basics, blocked spawn top-out.
-- [ ] **2.2 Movement + gravity + fixed timestep**
+- [x] **2.2 Movement + gravity + fixed timestep**
   - Left/right/soft drop/gravity in fixed 120 Hz updates; cap large frame deltas.
   - Tests: movement/collision, gravity stepping, soft-drop scoring only on successful move.
 - [ ] **2.3 Lock/hard drop/line clear flow**

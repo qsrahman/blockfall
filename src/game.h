@@ -33,6 +33,12 @@ private:
 
     void resetRun();
     bool spawnActivePiece();
+    bool tryMoveHorizontal(int dx);
+    bool tryMoveDown(bool fromSoftDrop);
+    static double gravityIntervalSeconds(int level);
+
+    double gravityAccumulatorSeconds_ = 0.0;
+    double softDropAccumulatorSeconds_ = 0.0;
 
     GameRules rules_{};
     std::uint32_t seed_ = 1u;

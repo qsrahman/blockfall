@@ -2,6 +2,9 @@
 
 namespace blockfall {
 
+inline constexpr double kFixedStepSeconds = 1.0 / 120.0;
+inline constexpr double kMaxFrameDeltaSeconds = 0.25;
+
 inline constexpr int kLockDelayMs = 500;
 inline constexpr int kLockResetLimit = 15;
 inline constexpr int kDasMs = 150;
