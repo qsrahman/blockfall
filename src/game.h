@@ -1,0 +1,47 @@
+#pragma once
+
+#include <cstdint>
+
+#include "board.h"
+#include "game_types.h"
+#include "piece.h"
+
+namespace blockfall {
+
+class GameTestAccess;
+
+class Game {
+public:
+    explicit Game(GameRules rules = {}, std::uint32_t seed = 1u);
+
+    void start(GameMode mode);
+    void update(double fixedDeltaSeconds, const InputFrame& input);
+    void pause();
+    void resume();
+    void restart();
+
+    GameState state() const { return state_; }
+    GameMode mode() const { return mode_; }
+    const Board& board() const { return board_; }
+    const Piece& activePiece() const { return activePiece_; }
+    const GameStats& stats() const { return stats_; }
+    const PieceQueue& queue() const { return queue_; }
+    const GameRules& rules() const { return rules_; }
+
+private:
+    friend class GameTestAccess;
+
+    void resetRun();
+    bool spawnActivePiece();
+
+    GameRules rules_{};
+    std::uint32_t seed_ = 1u;
+    GameMode mode_ = GameMode::Marathon;
+    GameState state_ = GameState::MainMenu;
+    Board board_{};
+    PieceQueue queue_;
+    Piece activePiece_{};
+    GameStats stats_{};
+};
+
+}  // namespace blockfall

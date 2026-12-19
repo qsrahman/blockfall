@@ -141,7 +141,7 @@ Verification:
 **Goal:** end-to-end playable prototype with basic rendering/input.
 
 Slices:
-- [ ] **2.1 Minimal `Game` state + spawn/game-over**
+- [x] **2.1 Minimal `Game` state + spawn/game-over**
   - `start/update/restart`, active piece spawn, blocked-spawn top-out, queue/board wiring.
   - Tests: new run reset basics, blocked spawn top-out.
 - [ ] **2.2 Movement + gravity + fixed timestep**

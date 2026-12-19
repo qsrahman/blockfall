@@ -20,6 +20,8 @@ FetchContent_MakeAvailable(raylib)
 add_library(blockfall_core
   src/board.cpp
   src/board.h
+  src/game.cpp
+  src/game.h
   src/game_types.h
   src/piece.cpp
   src/piece.h
@@ -56,6 +58,7 @@ add_executable(blockfall_tests
   tests/piece_tests.cpp
   tests/srs_tests.cpp
   tests/queue_tests.cpp
+  tests/game_tests.cpp
   tests/test_support.h
 )
 
