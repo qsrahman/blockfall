@@ -21,6 +21,14 @@ Project-specific guidance for coding agents working in this repository.
 - Keep changes surgical and easy to review; avoid unrelated refactors.
 - When a decision would materially affect gameplay/UI/structure, ask before guessing. Otherwise proceed with explicit assumptions.
 
+## Reference code (inspiration only)
+- Local reference analyzed: `/Users/qsami/Projects/raylib/tetris-game-with-raylib` (simple raylib Tetris tutorial project). Its README claims MIT, but no `LICENSE` file is present in that folder — treat as **inspiration only; do not copy code or assets**.
+- Useful ideas to adapt (reimplemented to match Blockfall specs):
+  - Bottom-up row-clear/compaction pass (clear full rows, then shift remaining rows down) for Phase 1.3.
+  - Refillable 7-piece bag concept, but implement as a deterministic seeded `std::mt19937` + `std::shuffle` queue (Phase 1.5), not `rand()`.
+  - Candidate move/rotate -> validate -> commit/reject pattern; extend to full SRS kick resolution (Phase 1.4/3.1).
+- Do **not** reuse patterns that conflict with this project: raylib-coupled game logic, public mutable board state, `#include "*.cpp"`, polymorphic per-piece subclasses with heap-y rotation maps, `rand()`/wall-clock gameplay timing, missing hidden rows/SRS/hold/ghost/lock delay/scoring modes/tests.
+
 ## Architecture boundaries
 - **`blockfall_core`**: deterministic game rules/state only. **No raylib dependency.**
 - **`blockfall`**: raylib app (window/input/render/audio/persistence/main loop).

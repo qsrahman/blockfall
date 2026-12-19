@@ -42,6 +42,9 @@ Notes:
 ## Current controls (temporary Phase 0 smoke)
 - The current build opens a raylib window and exits after a smoke frame. Real controls/gameplay are implemented in later phases.
 
+## Reference
+- A local tutorial project (`/Users/qsami/Projects/raylib/tetris-game-with-raylib`) was reviewed for inspiration only. Its README claims MIT but no `LICENSE` file is present there, so Blockfall does not copy its code/assets; relevant ideas are reimplemented to match `SPECS.md`/`UI_UX.md`.
+
 ## Assets & licenses
 - Bundled third-party assets and licenses are documented in [`assets/ASSETS.md`](assets/ASSETS.md).
 - The game code is licensed under the repository [`LICENSE`](LICENSE).

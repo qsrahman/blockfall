@@ -257,10 +257,18 @@ Verification (exit criteria):
 - **Automated (core, no raylib):** board collision/lock/line-clear/top-out, piece geometry/SRS kicks, 7-bag determinism/queue, hold/lock-delay/reset, scoring/combo/B2B/T-spin, mode transitions, Sprint completion/timer freeze.
 - **Manual smoke (macOS first):** startup without save, menu navigation mouse+keyboard, Marathon full run, Sprint success/fail, pause/resume/restart-confirm, resize/letterbox, mute toggle persistence, missing asset fallback, clean exit.
 
+## Reference code (inspiration only)
+Local reference: `/Users/qsami/Projects/raylib/tetris-game-with-raylib` (analyzed; no `include/` dir, code is in `src/`).
+
+- **Use as inspiration only (no code copying):** README claims MIT, but no `LICENSE` file is present in that folder.
+- **Good patterns to reimplement:** bottom-up row-clear/compaction (Phase 1.3), refillable 7-piece bag concept (Phase 1.5, but deterministic seeded shuffle), and candidate-move/validate/commit-or-reject flow (extend to SRS kick resolution).
+- **Avoid carrying over:** raylib-coupled core logic, public mutable board state, `#include "*.cpp"`, polymorphic piece subclasses + `std::map` rotation storage, `rand()` randomness, wall-clock gameplay timing, and missing spec rules (hidden rows, SRS, hold, ghost, lock delay, DAS/ARR, T-spin/combo/B2B, Marathon/Sprint, pause/result flows, tests).
+
 ## Risks / watchpoints
 - **SRS correctness:** sign convention (Y-up table vs Y-down board) and I-piece/JLSTZ table separation; lock with tests before tuning UI.
 - **Timing bugs:** keep simulation fixed-step and independent from rendering; freeze all gameplay timers on pause.
 - **Asset licensing:** only bundle assets with clear redistribution terms; record provenance in `assets/ASSETS.md`.
+- **Reference-code leakage:** do not copy code/assets from the local tutorial project; reimplement to match Blockfall specs and keep licensing clear.
 - **Scope creep:** no music/editor/networking/settings bloat beyond spec.
 - **Cross-platform drift:** avoid macOS-only paths/APIs outside persistence/platform helpers; validate Windows/Linux later.
 
