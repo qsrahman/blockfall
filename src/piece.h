@@ -3,11 +3,7 @@
 #include "board.h"
 #include "game_types.h"
 
-#include <array>
-
 namespace blockfall {
-
-using PieceCells = std::array<CellPosition, 4>;
 
 PieceCells localCells(TetrominoType type, Rotation rotation);
 PieceCells boardCells(TetrominoType type, Rotation rotation, int x, int y);

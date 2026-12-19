@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 
 namespace blockfall {
@@ -59,6 +60,12 @@ struct Piece {
     int y = 0;
 };
 
+using PieceCells = std::array<CellPosition, 4>;
+
+inline std::uint8_t cellFor(TetrominoType type) {
+    return static_cast<std::uint8_t>(static_cast<std::uint8_t>(type) + 1);
+}
+
 struct InputFrame {
     bool moveLeftPressed = false;
     bool moveRightPressed = false;
@@ -91,4 +98,3 @@ struct GameStats {
 };
 
 }  // namespace blockfall
-

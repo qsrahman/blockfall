@@ -123,7 +123,7 @@ Slices:
   - Implement tetromino orientation data for all 7 pieces (4 states) using spec grid/pivot conventions.
   - Implement placement validation and spawn-position helpers.
   - Tests: 4 unique cells/orientation, rotation cycle, O visual invariance.
-- [ ] **1.3 Line clear/lock + top-out helpers**
+- [x] **1.3 Line clear/lock + top-out helpers**
   - Implement lock, full-row detection, compaction, hidden-row checks.
   - Tests: single/double/triple/tetris clears, multi-row compaction, top rows emptied, hidden rows preserved.
 - [ ] **1.4 SRS data + rotation/kick resolver**

@@ -7,6 +7,7 @@ namespace blockfall {
 namespace {
 
 constexpr CellPosition rotateCellCw(CellPosition cell, int n) {
+    // SRS local-grid CW rotation for an NxN grid (spec): x' = N-1-y, y' = x.
     return CellPosition{n - 1 - cell.y, cell.x};
 }
 
@@ -29,6 +30,7 @@ constexpr PieceRotations makeRotations(const PieceCells& spawn, int n) {
 }
 
 constexpr PieceRotations makeORotations() {
+    // O is visually invariant; reuse the same cells for all rotation states.
     const PieceCells spawn{{{1, 0}, {2, 0}, {1, 1}, {2, 1}}};
     return PieceRotations{{spawn, spawn, spawn, spawn}};
 }
