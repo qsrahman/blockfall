@@ -100,6 +100,44 @@ bool Game::tryMoveDown(bool fromSoftDrop) {
 }
 
 /**
+ * Returns how many cells the active piece can fall before colliding.
+ * @return The hard-drop distance in cells.
+ */
+int Game::dropDistance() const {
+    Piece candidate = activePiece_;
+    int distance = 0;
+    while (canPlace(board_, Piece{candidate.type, candidate.rotation,
+                                  Position{candidate.origin.x, candidate.origin.y + 1}})) {
+        ++candidate.origin.y;
+        ++distance;
+    }
+    return distance;
+}
+
+/**
+ * Drops the active piece to its lowest legal position and locks it immediately.
+ */
+void Game::hardDrop() {
+    const int distance = dropDistance();
+    activePiece_.origin.y += distance;
+    stats_.score += 2 * distance;
+    lockActivePiece();
+}
+
+/**
+ * Locks the active piece, clears full rows, checks top-out, and spawns the next piece.
+ */
+void Game::lockActivePiece() {
+    board_.lock(activePiece_);
+    stats_.lines += board_.clearFullRows();
+    if (board_.hasOccupiedCellInHiddenRows()) {
+        state_ = GameState::GameOver;
+        return;
+    }
+    spawnActivePiece();
+}
+
+/**
  * Returns the gravity interval for a level, capped at the fastest table entry.
  * @param level The current level, starting at 1.
  * @return Seconds between automatic downward steps.
@@ -130,6 +168,12 @@ void Game::update(double fixedDeltaSeconds, const InputFrame& input) {
         return;
     }
     const double delta = cappedDeltaSeconds(fixedDeltaSeconds);
+
+    // A hard drop resolves the whole lock flow, so other inputs this tick are ignored.
+    if (input.hardDropPressed) {
+        hardDrop();
+        return;
+    }
 
     // DAS/ARR is Phase 3.4; for now horizontal movement is one cell per press edge.
     if (input.moveLeftPressed) {

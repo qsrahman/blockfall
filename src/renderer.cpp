@@ -1,0 +1,187 @@
+#include "renderer.h"
+
+#include <raylib.h>
+
+#include <array>
+#include <cstddef>
+#include <cstdio>
+
+namespace blockfall {
+namespace {
+
+constexpr int kCellSize = 28;
+constexpr int kBoardX = 340;
+constexpr int kBoardY = 88;
+
+constexpr Color rgb(unsigned char r, unsigned char g, unsigned char b) {
+    return Color{r, g, b, 255};
+}
+
+constexpr Color kBackground = rgb(11, 16, 32);
+constexpr Color kPanel = rgb(21, 29, 49);
+constexpr Color kBorder = rgb(53, 69, 99);
+constexpr Color kGrid = rgb(38, 51, 77);
+constexpr Color kText = rgb(237, 243, 255);
+constexpr Color kMutedText = rgb(154, 169, 197);
+constexpr Color kAccent = rgb(88, 216, 232);
+constexpr Color kDanger = rgb(255, 101, 122);
+
+constexpr std::array<Color, 7> kPieceColors = { {
+    rgb(66, 217, 232),   // I
+    rgb(244, 211, 79),   // O
+    rgb(181, 140, 255),  // T
+    rgb(86, 139, 255),   // J
+    rgb(255, 163, 77),   // L
+    rgb(112, 214, 138),  // S
+    rgb(255, 102, 119),  // Z
+} };
+
+Font gFont{};
+bool gFontLoaded = false;
+
+Color colorForType(PieceType type) {
+    return kPieceColors[static_cast<std::size_t>(type)];
+}
+
+Color colorForCell(Board::Cell cell) {
+    if (cell == Board::kEmpty || cell > static_cast<Board::Cell>(kPieceColors.size())) {
+        return kGrid;
+    }
+    return colorForType(static_cast<PieceType>(cell - 1));
+}
+
+const char* pieceLetter(PieceType type) {
+    switch (type) {
+        case PieceType::I:
+            return "I";
+        case PieceType::O:
+            return "O";
+        case PieceType::T:
+            return "T";
+        case PieceType::J:
+            return "J";
+        case PieceType::L:
+            return "L";
+        case PieceType::S:
+            return "S";
+        case PieceType::Z:
+            return "Z";
+    }
+    return "?";
+}
+
+void drawText(const char* text, int x, int y, int fontSize, Color color) {
+    if (gFontLoaded) {
+        DrawTextEx(gFont, text, Vector2{static_cast<float>(x), static_cast<float>(y)},
+                   static_cast<float>(fontSize), 1.0f, color);
+    } else {
+        DrawText(text, x, y, fontSize, color);
+    }
+}
+
+void drawCell(int x, int y, Color color) {
+    DrawRectangle(x + 1, y + 1, kCellSize - 2, kCellSize - 2, color);
+    DrawRectangleLines(x, y, kCellSize, kCellSize, kGrid);
+}
+
+void drawBoard(const Game& game) {
+    DrawRectangleLinesEx(Rectangle{332, 78, 296, 580}, 2, kBorder);
+    DrawRectangle(kBoardX, kBoardY, kCellSize * kBoardWidth, kCellSize * kVisibleRows, kPanel);
+
+    for (int row = 0; row < kVisibleRows; ++row) {
+        for (int col = 0; col < kBoardWidth; ++col) {
+            DrawRectangleLines(kBoardX + col * kCellSize, kBoardY + row * kCellSize, kCellSize,
+                               kCellSize, kGrid);
+        }
+    }
+
+    for (int boardY = kHiddenRows; boardY < Board::height(); ++boardY) {
+        const int screenY = kBoardY + (boardY - kHiddenRows) * kCellSize;
+        for (int x = 0; x < Board::width(); ++x) {
+            const Board::Cell cell = game.board().at(x, boardY);
+            if (cell != Board::kEmpty) {
+                drawCell(kBoardX + x * kCellSize, screenY, colorForCell(cell));
+            }
+        }
+    }
+
+    const Piece& active = game.activePiece();
+    for (const Position& cell : boardCells(active)) {
+        if (cell.y < kHiddenRows || cell.y >= Board::height()) {
+            continue;
+        }
+        drawCell(kBoardX + cell.x * kCellSize, kBoardY + (cell.y - kHiddenRows) * kCellSize,
+                 colorForType(active.type));
+    }
+}
+
+void drawHud(const Game& game) {
+    drawText("BLOCKFALL", 40, 26, 28, kText);
+    drawText(game.mode() == GameMode::Marathon ? "MARATHON" : "SPRINT", 410, 32, 20, kAccent);
+
+    DrawRectangleLinesEx(Rectangle{112, 258, 164, 232}, 2, kBorder);
+    drawText("CONTROLS", 128, 272, 18, kMutedText);
+    drawText("LEFT/RIGHT MOVE", 128, 312, 14, kMutedText);
+    drawText("DOWN SOFT DROP", 128, 340, 14, kMutedText);
+    drawText("SPACE HARD DROP", 128, 368, 14, kMutedText);
+    drawText("P PAUSE / R RESTART", 128, 396, 14, kMutedText);
+
+    DrawRectangleLinesEx(Rectangle{684, 112, 164, 258}, 2, kBorder);
+    drawText("NEXT", 700, 124, 18, kMutedText);
+    char next[8] = {};
+    const auto preview = game.queue().preview();
+    for (std::size_t i = 0; i < preview.size(); ++i) {
+        next[i] = pieceLetter(preview[i])[0];
+    }
+    drawText(next, 700, 164, 24, kText);
+
+    DrawRectangleLinesEx(Rectangle{684, 390, 164, 200}, 2, kBorder);
+    const GameStats& stats = game.stats();
+    char line[64] = {};
+    std::snprintf(line, sizeof(line), "SCORE %d", stats.score);
+    drawText(line, 700, 410, 18, kText);
+    std::snprintf(line, sizeof(line), "LEVEL %d", stats.level);
+    drawText(line, 700, 452, 18, kText);
+    std::snprintf(line, sizeof(line), "LINES %d", stats.lines);
+    drawText(line, 700, 494, 18, kText);
+    drawText("P PAUSE  R RESTART", 40, 676, 16, kMutedText);
+}
+
+void drawOverlay(const Game& game) {
+    if (game.state() == GameState::Paused) {
+        DrawRectangle(kBoardX, kBoardY, kCellSize * kBoardWidth, kCellSize * kVisibleRows,
+                      Fade(kBackground, 0.82f));
+        drawText("PAUSED", 392, 350, 32, kAccent);
+        drawText("P / ESC TO RESUME", 372, 392, 16, kText);
+        return;
+    }
+    if (game.state() == GameState::GameOver) {
+        DrawRectangle(kBoardX, kBoardY, kCellSize * kBoardWidth, kCellSize * kVisibleRows,
+                      Fade(kBackground, 0.82f));
+        drawText("GAME OVER", 374, 350, 32, kDanger);
+        drawText("PRESS R TO RESTART", 360, 392, 16, kText);
+    }
+}
+
+}  // namespace
+
+void loadRenderer() {
+    gFont = LoadFont("assets/fonts/KenneyPixel.ttf");
+    gFontLoaded = gFont.texture.id != 0;
+}
+
+void drawGame(const Game& game) {
+    ClearBackground(kBackground);
+    drawBoard(game);
+    drawHud(game);
+    drawOverlay(game);
+}
+
+void unloadRenderer() {
+    if (gFontLoaded) {
+        UnloadFont(gFont);
+        gFontLoaded = false;
+    }
+}
+
+}  // namespace blockfall

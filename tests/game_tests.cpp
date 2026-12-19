@@ -20,6 +20,10 @@ public:
     static bool spawnActivePiece(Game& game) {
         return game.spawnActivePiece();
     }
+
+    static void lockActivePiece(Game& game) {
+        game.lockActivePiece();
+    }
 };
 
 }  // namespace blockfall
@@ -32,6 +36,7 @@ using blockfall::GameMode;
 using blockfall::GameRules;
 using blockfall::GameState;
 using blockfall::GameTestAccess;
+using blockfall::cellFor;
 using blockfall::InputFrame;
 using blockfall::kFixedStepSeconds;
 using blockfall::kMaxFrameDeltaSeconds;
@@ -45,6 +50,18 @@ using blockfall::test::counts;
 PieceType firstQueuePiece(std::uint32_t seed) {
     PieceQueue queue(seed);
     return queue.takeNext();
+}
+
+int countOccupied(const Game& game) {
+    int occupied = 0;
+    for (int y = 0; y < Board::height(); ++y) {
+        for (int x = 0; x < Board::width(); ++x) {
+            if (!game.board().isEmpty(x, y)) {
+                ++occupied;
+            }
+        }
+    }
+    return occupied;
 }
 
 void test_start_spawns_first_piece_from_queue() {
@@ -74,15 +91,7 @@ void test_start_resets_stats_and_board() {
     BF_TEST_EQ(game.stats().combo, -1);
     BF_TEST_EQ(game.stats().backToBack, false);
 
-    int occupied = 0;
-    for (int y = 0; y < Board::height(); ++y) {
-        for (int x = 0; x < Board::width(); ++x) {
-            if (!game.board().isEmpty(x, y)) {
-                ++occupied;
-            }
-        }
-    }
-    BF_TEST_EQ(occupied, 0);
+    BF_TEST_EQ(countOccupied(game), 0);
 }
 
 void test_blocked_spawn_tops_out() {
@@ -108,6 +117,7 @@ void test_update_is_noop_when_not_playing() {
     InputFrame input;
     input.moveRightPressed = true;
     input.softDropHeld = true;
+    input.hardDropPressed = true;
     game.update(kFixedStepSeconds, input);
     BF_TEST_EQ(game.state(), GameState::Paused);
     BF_TEST_EQ(game.activePiece().type, before.type);
@@ -216,6 +226,66 @@ void test_large_frame_delta_is_capped() {
     BF_TEST_EQ(game.activePiece().origin.y, 15);
 }
 
+void test_hard_drop_locks_four_cells_and_scores() {
+    Game game(GameRules{}, 21u);
+    game.start(GameMode::Marathon);
+    GameTestAccess::setActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 0}});
+    const PieceType expectedNext = game.queue().preview()[0];
+
+    InputFrame input;
+    input.hardDropPressed = true;
+    game.update(kFixedStepSeconds, input);
+
+    BF_TEST_EQ(game.state(), GameState::Playing);
+    BF_TEST_EQ(game.stats().score, 40);
+    BF_TEST_EQ(game.stats().lines, 0);
+    BF_TEST_EQ(game.activePiece().type, expectedNext);
+    BF_TEST_EQ(game.activePiece().origin.y, 0);
+    BF_TEST_EQ(countOccupied(game), 4);
+
+    const Board::Cell color = cellFor(PieceType::O);
+    BF_TEST_EQ(game.board().at(4, 20), color);
+    BF_TEST_EQ(game.board().at(5, 20), color);
+    BF_TEST_EQ(game.board().at(4, 21), color);
+    BF_TEST_EQ(game.board().at(5, 21), color);
+}
+
+void test_line_clear_spawns_next() {
+    Game game(GameRules{}, 22u);
+    game.start(GameMode::Marathon);
+    const PieceType expectedNext = game.queue().preview()[0];
+
+    for (int x = 0; x < Board::width(); ++x) {
+        if (x != 4 && x != 5) {
+            GameTestAccess::setBoardCell(game, x, 10, 1);
+        }
+    }
+    GameTestAccess::setBoardCell(game, 4, 11, 1);
+    GameTestAccess::setBoardCell(game, 5, 11, 1);
+    GameTestAccess::setActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 9}});
+
+    InputFrame input;
+    input.hardDropPressed = true;
+    game.update(kFixedStepSeconds, input);
+
+    BF_TEST_EQ(game.state(), GameState::Playing);
+    BF_TEST_EQ(game.stats().lines, 1);
+    BF_TEST_EQ(game.activePiece().type, expectedNext);
+    BF_TEST_EQ(game.board().isRowFull(10), false);
+    BF_TEST_EQ(game.board().isEmpty(4, 10), false);
+}
+
+void test_hidden_row_lock_tops_out() {
+    Game game(GameRules{}, 23u);
+    game.start(GameMode::Marathon);
+    GameTestAccess::setActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 0}});
+
+    GameTestAccess::lockActivePiece(game);
+
+    BF_TEST_EQ(game.state(), GameState::GameOver);
+    BF_TEST_EQ(game.board().isEmpty(4, 0), false);
+}
+
 }  // namespace
 
 int run_game_tests() {
@@ -230,6 +300,9 @@ int run_game_tests() {
     test_gravity_interval_changes_with_level();
     test_soft_drop_scores_only_successful_cells();
     test_large_frame_delta_is_capped();
+    test_hard_drop_locks_four_cells_and_scores();
+    test_line_clear_spawns_next();
+    test_hidden_row_lock_tops_out();
 
     std::cout << "game_tests: " << (counts().run - counts().failed) << "/" << counts().run
               << " passed\n";

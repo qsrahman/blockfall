@@ -147,10 +147,10 @@ Slices:
 - [x] **2.2 Movement + gravity + fixed timestep**
   - Left/right/soft drop/gravity in fixed 120 Hz updates; cap large frame deltas.
   - Tests: movement/collision, gravity stepping, soft-drop scoring only on successful move.
-- [ ] **2.3 Lock/hard drop/line clear flow**
+- [x] **2.3 Lock/hard drop/line clear flow**
   - Hard drop, lock piece, clear lines, spawn next, hidden-row top-out after lock resolution.
   - Tests: hard drop distance/lock, lock writes 4 cells, clear+spawn flow.
-- [ ] **2.4 Minimal playable raylib front-end**
+- [x] **2.4 Minimal playable raylib front-end**
   - Basic renderer (board grid/cells, active piece, simple HUD text) and keyboard input mapping.
   - Manual smoke test on macOS: play until top-out.
   - **Review checkpoint:** playable but intentionally simple before modern mechanics.

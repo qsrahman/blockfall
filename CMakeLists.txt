@@ -36,6 +36,10 @@ target_compile_features(blockfall_core PUBLIC cxx_std_17)
 
 add_executable(blockfall
   src/main.cpp
+  src/input.cpp
+  src/input.h
+  src/renderer.cpp
+  src/renderer.h
 )
 
 target_link_libraries(blockfall

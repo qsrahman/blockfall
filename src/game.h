@@ -35,6 +35,9 @@ private:
     bool spawnActivePiece();
     bool tryMoveHorizontal(int dx);
     bool tryMoveDown(bool fromSoftDrop);
+    int dropDistance() const;
+    void hardDrop();
+    void lockActivePiece();
     static double gravityIntervalSeconds(int level);
 
     double gravityAccumulatorSeconds_ = 0.0;
