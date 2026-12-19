@@ -76,7 +76,9 @@ int main() {
             accumulator -= blockfall::kFixedStepSeconds;
         }
 
+        BeginDrawing();
         blockfall::drawGame(game);
+        EndDrawing();
     }
 
     blockfall::unloadRenderer();
