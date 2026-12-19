@@ -1,13 +1,13 @@
-#include "game_types.h"
-
 #include <iostream>
 
-int main() {
-    const bool modeOk = blockfall::GameMode::Marathon != blockfall::GameMode::Sprint;
-    const bool stateOk = blockfall::GameState::MainMenu != blockfall::GameState::Playing;
+int run_board_tests();
 
-    if (!modeOk || !stateOk) {
-        std::cerr << "blockfall_tests: basic enum smoke test failed\n";
+int main() {
+    int failed = 0;
+    failed += run_board_tests();
+
+    if (failed != 0) {
+        std::cerr << "blockfall_tests: FAILED (" << failed << " failure group(s))\n";
         return 1;
     }
 

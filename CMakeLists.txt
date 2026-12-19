@@ -17,15 +17,18 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(raylib)
 
-# Header-only for now (Phase 0.1). Convert to a regular library when .cpp sources are added.
-add_library(blockfall_core INTERFACE)
+add_library(blockfall_core
+  src/board.cpp
+  src/board.h
+  src/game_types.h
+)
 
 target_include_directories(blockfall_core
-  INTERFACE
+  PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 
-target_compile_features(blockfall_core INTERFACE cxx_std_17)
+target_compile_features(blockfall_core PUBLIC cxx_std_17)
 
 add_executable(blockfall
   src/main.cpp
@@ -47,6 +50,8 @@ add_custom_command(
 
 add_executable(blockfall_tests
   tests/test_main.cpp
+  tests/board_tests.cpp
+  tests/test_support.h
 )
 
 target_link_libraries(blockfall_tests
@@ -55,9 +60,11 @@ target_link_libraries(blockfall_tests
 )
 
 if(MSVC)
+  target_compile_options(blockfall_core PRIVATE /W4)
   target_compile_options(blockfall PRIVATE /W4)
   target_compile_options(blockfall_tests PRIVATE /W4)
 else()
+  target_compile_options(blockfall_core PRIVATE -Wall -Wextra -Wpedantic)
   target_compile_options(blockfall PRIVATE -Wall -Wextra -Wpedantic)
   target_compile_options(blockfall_tests PRIVATE -Wall -Wextra -Wpedantic)
 endif()

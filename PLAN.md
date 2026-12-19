@@ -115,7 +115,7 @@ Verification:
 **Goal:** tested core data/rules foundation (no raylib).
 
 Slices:
-- [ ] **1.1 Core types + board basics**
+- [x] **1.1 Core types + board basics**
   - Add core enums/value types (`TetrominoType`, `Rotation`, `GameMode`, `GameState`, `CellPosition`, `Piece`, `InputFrame`, `GameRules`, `GameStats`).
   - Implement `Board` storage (10x22) and read-only access.
   - Tests: empty board, bounds/collision basics.
