@@ -63,7 +63,7 @@ void test_bounds() {
 void test_set_and_read() {
     Board board;
 
-    board.set(3, 2, static_cast<Board::Cell>(blockfall::TetrominoType::T) + 1);
+    board.set(3, 2, blockfall::cellFor(blockfall::PieceType::T));
     BF_TEST(board.at(3, 2) == 3);
     BF_TEST(!board.isEmpty(3, 2));
     BF_TEST(board.isEmpty(2, 2));
@@ -88,7 +88,7 @@ void test_set_and_read() {
 
 void test_lock_writes_four_cells() {
     Board board;
-    const blockfall::Piece piece = blockfall::spawnPiece(blockfall::TetrominoType::T);
+    const blockfall::Piece piece = blockfall::spawnPiece(blockfall::PieceType::T);
     board.lock(piece);
 
     int occupied = 0;
@@ -96,17 +96,17 @@ void test_lock_writes_four_cells() {
         for (int x = 0; x < Board::width(); ++x) {
             if (!board.isEmpty(x, y)) {
                 ++occupied;
-                BF_TEST(board.at(x, y) == blockfall::cellFor(blockfall::TetrominoType::T));
+                BF_TEST(board.at(x, y) == blockfall::cellFor(blockfall::PieceType::T));
             }
         }
     }
     BF_TEST(occupied == 4);
 
     // Locked cells match the piece's board cells (including hidden rows).
-    BF_TEST(board.at(4, 0) == blockfall::cellFor(blockfall::TetrominoType::T));
-    BF_TEST(board.at(3, 1) == blockfall::cellFor(blockfall::TetrominoType::T));
-    BF_TEST(board.at(4, 1) == blockfall::cellFor(blockfall::TetrominoType::T));
-    BF_TEST(board.at(5, 1) == blockfall::cellFor(blockfall::TetrominoType::T));
+    BF_TEST(board.at(4, 0) == blockfall::cellFor(blockfall::PieceType::T));
+    BF_TEST(board.at(3, 1) == blockfall::cellFor(blockfall::PieceType::T));
+    BF_TEST(board.at(4, 1) == blockfall::cellFor(blockfall::PieceType::T));
+    BF_TEST(board.at(5, 1) == blockfall::cellFor(blockfall::PieceType::T));
 }
 
 void test_single_line_clear() {

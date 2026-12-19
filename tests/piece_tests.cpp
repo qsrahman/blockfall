@@ -11,15 +11,15 @@ int tests_run = 0;
 int tests_failed = 0;
 
 using blockfall::Board;
-using blockfall::CellPosition;
+using blockfall::Position;
 using blockfall::Piece;
 using blockfall::PieceCells;
 using blockfall::Rotation;
-using blockfall::TetrominoType;
+using blockfall::PieceType;
 
-constexpr std::array<TetrominoType, 7> kAllTypes = {
-    TetrominoType::I, TetrominoType::O, TetrominoType::T, TetrominoType::J,
-    TetrominoType::L, TetrominoType::S, TetrominoType::Z,
+constexpr std::array<PieceType, 7> kAllTypes = {
+    PieceType::I, PieceType::O, PieceType::T, PieceType::J,
+    PieceType::L, PieceType::S, PieceType::Z,
 };
 
 constexpr std::array<Rotation, 4> kAllRotations = {
@@ -29,18 +29,18 @@ constexpr std::array<Rotation, 4> kAllRotations = {
     Rotation::Left,
 };
 
-bool sameCell(const CellPosition& a, const CellPosition& b) {
+bool sameCell(const Position& a, const Position& b) {
     return a.x == b.x && a.y == b.y;
 }
 
 bool containsCell(const PieceCells& cells, int x, int y) {
-    return std::any_of(cells.begin(), cells.end(), [&](const CellPosition& cell) {
+    return std::any_of(cells.begin(), cells.end(), [&](const Position& cell) {
         return cell.x == x && cell.y == y;
     });
 }
 
 bool sameCells(PieceCells a, PieceCells b) {
-    auto less = [](const CellPosition& lhs, const CellPosition& rhs) {
+    auto less = [](const Position& lhs, const Position& rhs) {
         if (lhs.y != rhs.y) return lhs.y < rhs.y;
         return lhs.x < rhs.x;
     };
@@ -52,12 +52,12 @@ bool sameCells(PieceCells a, PieceCells b) {
     return true;
 }
 
-int localGridSize(TetrominoType type) {
-    return (type == TetrominoType::I || type == TetrominoType::O) ? 4 : 3;
+int localGridSize(PieceType type) {
+    return (type == PieceType::I || type == PieceType::O) ? 4 : 3;
 }
 
 void test_orientation_cell_counts_and_bounds() {
-    for (TetrominoType type : kAllTypes) {
+    for (PieceType type : kAllTypes) {
         for (Rotation rotation : kAllRotations) {
             const PieceCells cells = blockfall::localCells(type, rotation);
             const int n = localGridSize(type);
@@ -74,24 +74,24 @@ void test_orientation_cell_counts_and_bounds() {
 }
 
 void test_spawn_orientations_match_spec() {
-    BF_TEST(sameCells(blockfall::localCells(TetrominoType::I, Rotation::Spawn),
+    BF_TEST(sameCells(blockfall::localCells(PieceType::I, Rotation::Spawn),
                       PieceCells{{{0, 1}, {1, 1}, {2, 1}, {3, 1}}}));
-    BF_TEST(sameCells(blockfall::localCells(TetrominoType::O, Rotation::Spawn),
+    BF_TEST(sameCells(blockfall::localCells(PieceType::O, Rotation::Spawn),
                       PieceCells{{{1, 0}, {2, 0}, {1, 1}, {2, 1}}}));
-    BF_TEST(sameCells(blockfall::localCells(TetrominoType::T, Rotation::Spawn),
+    BF_TEST(sameCells(blockfall::localCells(PieceType::T, Rotation::Spawn),
                       PieceCells{{{1, 0}, {0, 1}, {1, 1}, {2, 1}}}));
-    BF_TEST(sameCells(blockfall::localCells(TetrominoType::J, Rotation::Spawn),
+    BF_TEST(sameCells(blockfall::localCells(PieceType::J, Rotation::Spawn),
                       PieceCells{{{0, 0}, {0, 1}, {1, 1}, {2, 1}}}));
-    BF_TEST(sameCells(blockfall::localCells(TetrominoType::L, Rotation::Spawn),
+    BF_TEST(sameCells(blockfall::localCells(PieceType::L, Rotation::Spawn),
                       PieceCells{{{2, 0}, {0, 1}, {1, 1}, {2, 1}}}));
-    BF_TEST(sameCells(blockfall::localCells(TetrominoType::S, Rotation::Spawn),
+    BF_TEST(sameCells(blockfall::localCells(PieceType::S, Rotation::Spawn),
                       PieceCells{{{1, 0}, {2, 0}, {0, 1}, {1, 1}}}));
-    BF_TEST(sameCells(blockfall::localCells(TetrominoType::Z, Rotation::Spawn),
+    BF_TEST(sameCells(blockfall::localCells(PieceType::Z, Rotation::Spawn),
                       PieceCells{{{0, 0}, {1, 0}, {1, 1}, {2, 1}}}));
 }
 
 void test_rotation_cycle_returns_to_spawn() {
-    for (TetrominoType type : kAllTypes) {
+    for (PieceType type : kAllTypes) {
         Rotation r = Rotation::Spawn;
         r = blockfall::rotateCw(r);
         BF_TEST(r == Rotation::Right);
@@ -107,7 +107,7 @@ void test_rotation_cycle_returns_to_spawn() {
                           blockfall::localCells(type, r)));
     }
 
-    for (TetrominoType type : kAllTypes) {
+    for (PieceType type : kAllTypes) {
         Rotation r = Rotation::Spawn;
         r = blockfall::rotateCcw(r);
         BF_TEST(r == Rotation::Left);
@@ -125,27 +125,27 @@ void test_rotation_cycle_returns_to_spawn() {
 }
 
 void test_o_rotation_has_no_visible_change() {
-    const PieceCells spawn = blockfall::localCells(TetrominoType::O, Rotation::Spawn);
-    BF_TEST(sameCells(spawn, blockfall::localCells(TetrominoType::O, Rotation::Right)));
-    BF_TEST(sameCells(spawn, blockfall::localCells(TetrominoType::O, Rotation::Reverse)));
-    BF_TEST(sameCells(spawn, blockfall::localCells(TetrominoType::O, Rotation::Left)));
+    const PieceCells spawn = blockfall::localCells(PieceType::O, Rotation::Spawn);
+    BF_TEST(sameCells(spawn, blockfall::localCells(PieceType::O, Rotation::Right)));
+    BF_TEST(sameCells(spawn, blockfall::localCells(PieceType::O, Rotation::Reverse)));
+    BF_TEST(sameCells(spawn, blockfall::localCells(PieceType::O, Rotation::Left)));
 }
 
 void test_spawn_position_and_can_spawn() {
     Board board;
 
-    for (TetrominoType type : kAllTypes) {
+    for (PieceType type : kAllTypes) {
         const Piece piece = blockfall::spawnPiece(type);
         BF_TEST(piece.type == type);
         BF_TEST(piece.rotation == Rotation::Spawn);
-        BF_TEST(piece.x == 3);
-        BF_TEST(piece.y == 0);
+        BF_TEST(piece.origin.x == 3);
+        BF_TEST(piece.origin.y == 0);
         BF_TEST(blockfall::canSpawn(board, type));
         BF_TEST(blockfall::canPlace(board, piece));
     }
 
     // Spawn uses hidden rows (y=0/1) for these standard spawns.
-    const PieceCells tSpawn = blockfall::boardCells(blockfall::spawnPiece(TetrominoType::T));
+    const PieceCells tSpawn = blockfall::boardCells(blockfall::spawnPiece(PieceType::T));
     BF_TEST(containsCell(tSpawn, 4, 0));
     BF_TEST(containsCell(tSpawn, 3, 1));
     BF_TEST(containsCell(tSpawn, 4, 1));
@@ -156,18 +156,18 @@ void test_can_place_rejects_bounds_and_occupied() {
     Board board;
 
     // Left/right/bottom out of bounds.
-    BF_TEST(!blockfall::canPlace(board, TetrominoType::I, Rotation::Spawn, -1, 0));
-    BF_TEST(!blockfall::canPlace(board, TetrominoType::I, Rotation::Spawn, 7, 0));  // I reaches x+3
-    BF_TEST(!blockfall::canPlace(board, TetrominoType::O, Rotation::Spawn, 3, 21));
+    BF_TEST(!blockfall::canPlace(board, PieceType::I, Rotation::Spawn, -1, 0));
+    BF_TEST(!blockfall::canPlace(board, PieceType::I, Rotation::Spawn, 7, 0));  // I reaches x+3
+    BF_TEST(!blockfall::canPlace(board, PieceType::O, Rotation::Spawn, 3, 21));
 
     // Occupied cell overlap.
-    const Piece piece = blockfall::spawnPiece(TetrominoType::T);
+    const Piece piece = blockfall::spawnPiece(PieceType::T);
     const PieceCells cells = blockfall::boardCells(piece);
     board.set(cells[0].x, cells[0].y, 1);  // occupy top cell only
     BF_TEST(!blockfall::canPlace(board, piece));
 
     // A different position that avoids the occupied cell is still valid.
-    BF_TEST(blockfall::canPlace(board, TetrominoType::T, Rotation::Spawn, 3, 1));
+    BF_TEST(blockfall::canPlace(board, PieceType::T, Rotation::Spawn, 3, 1));
 }
 
 }  // namespace

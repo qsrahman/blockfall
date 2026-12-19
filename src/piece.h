@@ -7,15 +7,7 @@ namespace blockfall {
 
 class Board;
 
-enum class TetrominoType : std::uint8_t {
-    I,
-    O,
-    T,
-    J,
-    L,
-    S,
-    Z,
-};
+enum class PieceType : std::uint8_t { I, O, T, J, L, S, Z };
 
 enum class Rotation : std::uint8_t {
     Spawn = 0,
@@ -24,34 +16,33 @@ enum class Rotation : std::uint8_t {
     Left = 3,
 };
 
-struct CellPosition {
+struct Position {
     int x = 0;
     int y = 0;
 };
 
 struct Piece {
-    TetrominoType type = TetrominoType::I;
+    PieceType type = PieceType::I;
     Rotation rotation = Rotation::Spawn;
-    int x = 0;
-    int y = 0;
+    Position origin;
 };
 
-using PieceCells = std::array<CellPosition, 4>;
+using PieceCells = std::array<Position, 4>;
 
-inline std::uint8_t cellFor(TetrominoType type) {
+inline std::uint8_t cellFor(PieceType type) {
     // Board stores 0 as empty; piece IDs are offset by +1.
     return static_cast<std::uint8_t>(static_cast<std::uint8_t>(type) + 1);
 }
 
-PieceCells localCells(TetrominoType type, Rotation rotation);
-PieceCells boardCells(TetrominoType type, Rotation rotation, int x, int y);
+PieceCells localCells(PieceType type, Rotation rotation);
+PieceCells boardCells(PieceType type, Rotation rotation, int x, int y);
 PieceCells boardCells(const Piece& piece);
 
-bool canPlace(const Board& board, TetrominoType type, Rotation rotation, int x, int y);
+bool canPlace(const Board& board, PieceType type, Rotation rotation, int x, int y);
 bool canPlace(const Board& board, const Piece& piece);
 
-Piece spawnPiece(TetrominoType type);
-bool canSpawn(const Board& board, TetrominoType type);
+Piece spawnPiece(PieceType type);
+bool canSpawn(const Board& board, PieceType type);
 
 Rotation rotateCw(Rotation rotation);
 Rotation rotateCcw(Rotation rotation);

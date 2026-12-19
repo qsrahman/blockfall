@@ -40,7 +40,7 @@ void Board::set(int x, int y, Cell value) {
 }
 
 void Board::lock(const PieceCells& cells, Cell value) {
-    for (const CellPosition& cell : cells) {
+    for (const Position& cell : cells) {
         set(cell.x, cell.y, value);
     }
 }

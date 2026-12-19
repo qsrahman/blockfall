@@ -8,9 +8,9 @@
 namespace blockfall {
 namespace {
 
-constexpr CellPosition rotateCellCw(CellPosition cell, int n) {
+constexpr Position rotateCellCw(Position cell, int n) {
     // SRS local-grid CW rotation for an NxN grid (spec): x' = N-1-y, y' = x.
-    return CellPosition{n - 1 - cell.y, cell.x};
+    return Position{n - 1 - cell.y, cell.x};
 }
 
 constexpr PieceCells rotateCellsCw(const PieceCells& cells, int n) {
@@ -48,7 +48,7 @@ constexpr std::array<PieceRotations, 7> kRotations = {{
     makeRotations(PieceCells{{{0, 0}, {1, 0}, {1, 1}, {2, 1}}}, 3),  // Z
 }};
 
-constexpr std::size_t typeIndex(TetrominoType type) {
+constexpr std::size_t typeIndex(PieceType type) {
     return static_cast<std::size_t>(type);
 }
 
@@ -58,13 +58,13 @@ constexpr std::size_t rotationIndex(Rotation rotation) {
 
 }  // namespace
 
-PieceCells localCells(TetrominoType type, Rotation rotation) {
+PieceCells localCells(PieceType type, Rotation rotation) {
     return kRotations[typeIndex(type)][rotationIndex(rotation)];
 }
 
-PieceCells boardCells(TetrominoType type, Rotation rotation, int x, int y) {
+PieceCells boardCells(PieceType type, Rotation rotation, int x, int y) {
     PieceCells cells = localCells(type, rotation);
-    for (CellPosition& cell : cells) {
+    for (Position& cell : cells) {
         cell.x += x;
         cell.y += y;
     }
@@ -72,12 +72,12 @@ PieceCells boardCells(TetrominoType type, Rotation rotation, int x, int y) {
 }
 
 PieceCells boardCells(const Piece& piece) {
-    return boardCells(piece.type, piece.rotation, piece.x, piece.y);
+    return boardCells(piece.type, piece.rotation, piece.origin.x, piece.origin.y);
 }
 
-bool canPlace(const Board& board, TetrominoType type, Rotation rotation, int x, int y) {
+bool canPlace(const Board& board, PieceType type, Rotation rotation, int x, int y) {
     const PieceCells cells = boardCells(type, rotation, x, y);
-    for (const CellPosition& cell : cells) {
+    for (const Position& cell : cells) {
         if (!board.isInside(cell.x, cell.y) || !board.isEmpty(cell.x, cell.y)) {
             return false;
         }
@@ -86,15 +86,15 @@ bool canPlace(const Board& board, TetrominoType type, Rotation rotation, int x, 
 }
 
 bool canPlace(const Board& board, const Piece& piece) {
-    return canPlace(board, piece.type, piece.rotation, piece.x, piece.y);
+    return canPlace(board, piece.type, piece.rotation, piece.origin.x, piece.origin.y);
 }
 
-Piece spawnPiece(TetrominoType type) {
+Piece spawnPiece(PieceType type) {
     // Spec: local-grid origin x = 3, y = 0 (hidden rows) for default 10-column board.
-    return Piece{type, Rotation::Spawn, 3, 0};
+    return Piece{type, Rotation::Spawn, Position{3, 0}};
 }
 
-bool canSpawn(const Board& board, TetrominoType type) {
+bool canSpawn(const Board& board, PieceType type) {
     return canPlace(board, spawnPiece(type));
 }
 

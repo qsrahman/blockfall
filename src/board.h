@@ -14,7 +14,7 @@ inline constexpr int kHiddenRows = 2;
 inline constexpr int kBoardHeight = kVisibleRows + kHiddenRows;  // 22
 
 class Board {
-public:
+   public:
     using Cell = std::uint8_t;
     static constexpr Cell kEmpty = 0;
 
@@ -33,14 +33,14 @@ public:
     Cell at(int x, int y) const;
     void set(int x, int y, Cell value);
 
-    void lock(const PieceCells& cells, Cell value);
     void lock(const Piece& piece);
+    void lock(const PieceCells& cells, Cell value);
 
     bool isRowFull(int y) const;
     int clearFullRows();
     bool hasOccupiedCellInHiddenRows() const;
 
-private:
+   private:
     static constexpr std::size_t index(int x, int y) {
         return static_cast<std::size_t>(y * kBoardWidth + x);
     }
