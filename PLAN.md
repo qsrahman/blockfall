@@ -126,7 +126,7 @@ Slices:
 - [x] **1.3 Line clear/lock + top-out helpers**
   - Implement lock, full-row detection, compaction, hidden-row checks.
   - Tests: single/double/triple/tetris clears, multi-row compaction, top rows emptied, hidden rows preserved.
-- [ ] **1.4 SRS data + rotation/kick resolver**
+- [x] **1.4 SRS data + rotation/kick resolver**
   - Implement SRS kick tables (JLSTZ/I), Y-sign conversion (table Y-up -> board Y-down), rotation candidate resolution.
   - Tests: wall/floor kicks, blocked rotation leaves piece unchanged, I/JLSTZ table separation.
 - [ ] **1.5 Seven-bag + next queue**

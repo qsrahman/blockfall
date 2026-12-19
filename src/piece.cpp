@@ -1,52 +1,86 @@
-#include "piece.h"
-
-#include "board.h"
-
 #include <array>
 #include <cstddef>
+#include "piece.h"
+#include "board.h"
 
 namespace blockfall {
 namespace {
 
+using PieceRotations = std::array<PieceCells, 4>;
+
+struct Kick {
+    int dx = 0;
+    int dyUp = 0;
+};
+
+using KickTests = std::array<Kick, 5>;
+
 constexpr Position rotateCellCw(Position cell, int n) {
     // SRS local-grid CW rotation for an NxN grid (spec): x' = N-1-y, y' = x.
-    return Position{n - 1 - cell.y, cell.x};
+    return Position{ n - 1 - cell.y, cell.x };
 }
 
 constexpr PieceCells rotateCellsCw(const PieceCells& cells, int n) {
-    return PieceCells{{
+    return PieceCells{ {
         rotateCellCw(cells[0], n),
         rotateCellCw(cells[1], n),
         rotateCellCw(cells[2], n),
         rotateCellCw(cells[3], n),
-    }};
+    } };
 }
-
-using PieceRotations = std::array<PieceCells, 4>;
 
 constexpr PieceRotations makeRotations(const PieceCells& spawn, int n) {
     const PieceCells right = rotateCellsCw(spawn, n);
     const PieceCells reverse = rotateCellsCw(right, n);
     const PieceCells left = rotateCellsCw(reverse, n);
-    return PieceRotations{{spawn, right, reverse, left}};
+    return PieceRotations{ { spawn, right, reverse, left } };
 }
 
 constexpr PieceRotations makeORotations() {
     // O is visually invariant; reuse the same cells for all rotation states.
-    const PieceCells spawn{{{1, 0}, {2, 0}, {1, 1}, {2, 1}}};
-    return PieceRotations{{spawn, spawn, spawn, spawn}};
+    const PieceCells spawn{ { { 1, 0 }, { 2, 0 }, { 1, 1 }, { 2, 1 } } };
+    return PieceRotations{ { spawn, spawn, spawn, spawn } };
 }
 
 // Spawn orientations are from SPECS.md (SRS local grids, top-left origin).
-constexpr std::array<PieceRotations, 7> kRotations = {{
-    makeRotations(PieceCells{{{0, 1}, {1, 1}, {2, 1}, {3, 1}}}, 4),  // I
-    makeORotations(),                                                 // O
-    makeRotations(PieceCells{{{1, 0}, {0, 1}, {1, 1}, {2, 1}}}, 3),  // T
-    makeRotations(PieceCells{{{0, 0}, {0, 1}, {1, 1}, {2, 1}}}, 3),  // J
-    makeRotations(PieceCells{{{2, 0}, {0, 1}, {1, 1}, {2, 1}}}, 3),  // L
-    makeRotations(PieceCells{{{1, 0}, {2, 0}, {0, 1}, {1, 1}}}, 3),  // S
-    makeRotations(PieceCells{{{0, 0}, {1, 0}, {1, 1}, {2, 1}}}, 3),  // Z
-}};
+constexpr std::array<PieceRotations, 7> kRotations = { {
+    makeRotations(PieceCells{ { { 0, 1 }, { 1, 1 }, { 2, 1 }, { 3, 1 } } }, 4),  // I
+    makeORotations(),                                                            // O
+    makeRotations(PieceCells{ { { 1, 0 }, { 0, 1 }, { 1, 1 }, { 2, 1 } } }, 3),  // T
+    makeRotations(PieceCells{ { { 0, 0 }, { 0, 1 }, { 1, 1 }, { 2, 1 } } }, 3),  // J
+    makeRotations(PieceCells{ { { 2, 0 }, { 0, 1 }, { 1, 1 }, { 2, 1 } } }, 3),  // L
+    makeRotations(PieceCells{ { { 1, 0 }, { 2, 0 }, { 0, 1 }, { 1, 1 } } }, 3),  // S
+    makeRotations(PieceCells{ { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 2, 1 } } }, 3),  // Z
+} };
+
+// SRS tables are indexed by source rotation; positive dyUp means "up".
+constexpr std::array<KickTests, 4> kJlstzCw = { {
+    { { { 0, 0 }, { -1, 0 }, { -1, 1 }, { 0, -2 }, { -1, -2 } } },  // 0 -> R
+    { { { 0, 0 }, { 1, 0 }, { 1, -1 }, { 0, 2 }, { 1, 2 } } },      // R -> 2
+    { { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, -2 }, { 1, -2 } } },     // 2 -> L
+    { { { 0, 0 }, { -1, 0 }, { -1, -1 }, { 0, 2 }, { -1, 2 } } },   // L -> 0
+} };
+
+constexpr std::array<KickTests, 4> kJlstzCcw = { {
+    { { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, -2 }, { 1, -2 } } },     // 0 -> L
+    { { { 0, 0 }, { 1, 0 }, { 1, -1 }, { 0, 2 }, { 1, 2 } } },      // R -> 0
+    { { { 0, 0 }, { -1, 0 }, { -1, 1 }, { 0, -2 }, { -1, -2 } } },  // 2 -> R
+    { { { 0, 0 }, { -1, 0 }, { -1, -1 }, { 0, 2 }, { -1, 2 } } },   // L -> 2
+} };
+
+constexpr std::array<KickTests, 4> kICw = { {
+    { { { 0, 0 }, { -2, 0 }, { 1, 0 }, { -2, -1 }, { 1, 2 } } },  // 0 -> R
+    { { { 0, 0 }, { -1, 0 }, { 2, 0 }, { -1, 2 }, { 2, -1 } } },  // R -> 2
+    { { { 0, 0 }, { 2, 0 }, { -1, 0 }, { 2, 1 }, { -1, -2 } } },  // 2 -> L
+    { { { 0, 0 }, { 1, 0 }, { -2, 0 }, { 1, -2 }, { -2, 1 } } },  // L -> 0
+} };
+
+constexpr std::array<KickTests, 4> kICcw = { {
+    { { { 0, 0 }, { -1, 0 }, { 2, 0 }, { -1, 2 }, { 2, -1 } } },  // 0 -> L
+    { { { 0, 0 }, { 2, 0 }, { -1, 0 }, { 2, 1 }, { -1, -2 } } },  // R -> 0
+    { { { 0, 0 }, { 1, 0 }, { -2, 0 }, { 1, -2 }, { -2, 1 } } },  // 2 -> R
+    { { { 0, 0 }, { -2, 0 }, { 1, 0 }, { -2, -1 }, { 1, 2 } } },  // L -> 2
+} };
 
 constexpr std::size_t typeIndex(PieceType type) {
     return static_cast<std::size_t>(type);
@@ -54,6 +88,31 @@ constexpr std::size_t typeIndex(PieceType type) {
 
 constexpr std::size_t rotationIndex(Rotation rotation) {
     return static_cast<std::size_t>(rotation);
+}
+
+const KickTests& kickTests(PieceType type, Rotation from, bool clockwise) {
+    const auto& table = clockwise ? (type == PieceType::I ? kICw : kJlstzCw)
+                                  : (type == PieceType::I ? kICcw : kJlstzCcw);
+    return table[rotationIndex(from)];
+}
+
+bool rotateWithKicks(const Board& board, Piece& piece, Rotation target, bool clockwise) {
+    if (piece.type == PieceType::O) {
+        // O is visually invariant across rotations, so no placement can change.
+        piece.rotation = target;
+        return true;
+    }
+
+    for (const Kick& kick : kickTests(piece.type, piece.rotation, clockwise)) {
+        // SRS tables use +Y up; the board uses +Y down.
+        const Position candidate{ piece.origin.x + kick.dx, piece.origin.y - kick.dyUp };
+        if (canPlace(board, piece.type, target, candidate.x, candidate.y)) {
+            piece.rotation = target;
+            piece.origin = candidate;
+            return true;
+        }
+    }
+    return false;
 }
 
 }  // namespace
@@ -91,7 +150,7 @@ bool canPlace(const Board& board, const Piece& piece) {
 
 Piece spawnPiece(PieceType type) {
     // Spec: local-grid origin x = 3, y = 0 (hidden rows) for default 10-column board.
-    return Piece{type, Rotation::Spawn, Position{3, 0}};
+    return Piece{ type, Rotation::Spawn, Position{ 3, 0 } };
 }
 
 bool canSpawn(const Board& board, PieceType type) {
@@ -124,6 +183,14 @@ Rotation rotateCcw(Rotation rotation) {
             return Rotation::Spawn;
     }
     return Rotation::Spawn;
+}
+
+bool tryRotateCw(const Board& board, Piece& piece) {
+    return rotateWithKicks(board, piece, rotateCw(piece.rotation), true);
+}
+
+bool tryRotateCcw(const Board& board, Piece& piece) {
+    return rotateWithKicks(board, piece, rotateCcw(piece.rotation), false);
 }
 
 }  // namespace blockfall

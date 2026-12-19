@@ -54,6 +54,7 @@ add_executable(blockfall_tests
   tests/test_main.cpp
   tests/board_tests.cpp
   tests/piece_tests.cpp
+  tests/srs_tests.cpp
   tests/test_support.h
 )
 
