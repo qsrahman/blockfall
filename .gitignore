@@ -14,18 +14,8 @@
 # macOS
 .DS_Store
 
-# Local config/ROMs (do not commit copyrighted/user ROMs)
-*.rom
-*.bin
-*.chr
-*.prg
-*.d64
-*.t64
-*.tap
-*.crt
-*.g64
-/roms/*
-!/roms/README.md
+# Local save files
+/save/
 
 # Logs
 *.log

@@ -93,15 +93,15 @@ Rules:
 **Goal:** reproducible build + runnable window + test harness.
 
 Slices:
-- [ ] **0.1 CMake + targets skeleton**
+- [x] **0.1 CMake + targets skeleton**
   - Create `CMakeLists.txt` (CMake >= 3.22, C/CXX, C++17, extensions off).
   - Add `blockfall_core`, `blockfall`, `blockfall_tests` targets and warning flags for Blockfall targets only.
   - Add minimal `main.cpp` and minimal test runner that compile.
-- [ ] **0.2 raylib integration + window smoke**
+- [x] **0.2 raylib integration + window smoke**
   - Fetch raylib `6.2` via `FetchContent` (pinned tag), `BUILD_EXAMPLES=OFF`.
   - Open/close a basic raylib window from `blockfall`.
   - Verify `blockfall_tests` links no raylib.
-- [ ] **0.3 dev ergonomics**
+- [x] **0.3 dev ergonomics**
   - Add `.gitignore`, basic `README.md` (build/run/test), `assets/` dirs placeholder, CTest wiring.
   - Add post-build asset copy / deterministic asset-root strategy.
   - **Review checkpoint:** scaffold is small and understandable before game logic starts.
