@@ -6,14 +6,20 @@
 
 namespace {
 
-int tests_run = 0;
-int tests_failed = 0;
-
 using blockfall::Board;
+using blockfall::test::counts;
 using blockfall::Piece;
 using blockfall::PieceType;
 using blockfall::Position;
 using blockfall::Rotation;
+
+void fillBoard(Board& board, Board::Cell value) {
+    for (int y = 0; y < Board::height(); ++y) {
+        for (int x = 0; x < Board::width(); ++x) {
+            board.set(x, y, value);
+        }
+    }
+}
 
 constexpr std::array<PieceType, 7> kAllTypes = {
     PieceType::I, PieceType::O, PieceType::T, PieceType::J,
@@ -24,10 +30,37 @@ constexpr std::array<Rotation, 4> kAllRotations = {
     Rotation::Spawn, Rotation::Right, Rotation::Reverse, Rotation::Left,
 };
 
+// Independent SRS oracle: clockwise tables with +Y up. CCW is the inverse of CW
+// from the opposite rotation, so its offsets are just negated.
+constexpr std::array<std::array<Position, 5>, 4> kJlstzExpectedCw = { {
+    { { {0, 0}, {-1, 0}, {-1, 1}, {0, -2}, {-1, -2} } },
+    { { {0, 0}, {1, 0}, {1, -1}, {0, 2}, {1, 2} } },
+    { { {0, 0}, {1, 0}, {1, 1}, {0, -2}, {1, -2} } },
+    { { {0, 0}, {-1, 0}, {-1, -1}, {0, 2}, {-1, 2} } },
+} };
+
+constexpr std::array<std::array<Position, 5>, 4> kIExpectedCw = { {
+    { { {0, 0}, {-2, 0}, {1, 0}, {-2, -1}, {1, 2} } },
+    { { {0, 0}, {-1, 0}, {2, 0}, {-1, 2}, {2, -1} } },
+    { { {0, 0}, {2, 0}, {-1, 0}, {2, 1}, {-1, -2} } },
+    { { {0, 0}, {1, 0}, {-2, 0}, {1, -2}, {-2, 1} } },
+} };
+
+constexpr std::size_t rotationIndex(Rotation rotation) {
+    return static_cast<std::size_t>(rotation);
+}
+
+Position expectedKick(const std::array<std::array<Position, 5>, 4>& table,
+                      Rotation from, bool clockwise, std::size_t index) {
+    const Rotation source = clockwise ? from : blockfall::rotateCcw(from);
+    const Position kick = table[rotationIndex(source)][index];
+    return clockwise ? kick : Position{-kick.x, -kick.y};
+}
+
 void expectPiece(const Piece& piece, Rotation rotation, int x, int y) {
-    BF_TEST(piece.rotation == rotation);
-    BF_TEST(piece.origin.x == x);
-    BF_TEST(piece.origin.y == y);
+    BF_TEST_EQ(piece.rotation, rotation);
+    BF_TEST_EQ(piece.origin.x, x);
+    BF_TEST_EQ(piece.origin.y, y);
 }
 
 void test_no_kick_when_unobstructed() {
@@ -151,11 +184,45 @@ void test_o_rotation_is_invariant() {
     expectPiece(piece, Rotation::Spawn, 3, 10);
 }
 
+void test_all_kick_candidates() {
+    for (PieceType type : kAllTypes) {
+        if (type == PieceType::O) {
+            continue;
+        }
+        const auto& table = type == PieceType::I ? kIExpectedCw : kJlstzExpectedCw;
+        for (Rotation from : kAllRotations) {
+            for (bool clockwise : {true, false}) {
+                for (std::size_t i = 0; i < 5; ++i) {
+                    const Position kick = expectedKick(table, from, clockwise, i);
+                    const Rotation to =
+                        clockwise ? blockfall::rotateCw(from) : blockfall::rotateCcw(from);
+
+                    // Isolate candidate selection: every cell is blocked except the
+                    // four the expected candidate needs. Any other candidate is a
+                    // translation of the same four cells, so it must collide.
+                    Board board;
+                    fillBoard(board, 1);
+                    Piece piece{type, from, Position{3, 10}};
+                    const Position target{3 + kick.x, 10 - kick.y};  // +Y up -> +Y down.
+                    for (const Position& cell :
+                         blockfall::boardCells(type, to, target.x, target.y)) {
+                        board.set(cell.x, cell.y, 0);
+                    }
+
+                    const bool rotated = clockwise ? blockfall::tryRotateCw(board, piece)
+                                                   : blockfall::tryRotateCcw(board, piece);
+                    BF_TEST(rotated);
+                    expectPiece(piece, to, target.x, target.y);
+                }
+            }
+        }
+    }
+}
+
 }  // namespace
 
 int run_srs_tests() {
-    tests_run = 0;
-    tests_failed = 0;
+    counts().reset();
 
     test_no_kick_when_unobstructed();
     test_jlstz_cw_right_wall_kick();
@@ -166,7 +233,9 @@ int run_srs_tests() {
     test_floor_kick_converts_y_sign();
     test_blocked_rotation_leaves_piece_unchanged();
     test_o_rotation_is_invariant();
+    test_all_kick_candidates();
 
-    std::cout << "srs_tests: " << (tests_run - tests_failed) << "/" << tests_run << " passed\n";
-    return tests_failed;
+    std::cout << "srs_tests: " << (counts().run - counts().failed) << "/" << counts().run
+              << " passed\n";
+    return counts().failed;
 }

@@ -21,7 +21,6 @@ class Board {
     Board();
 
     void clear();
-    void fill(Cell value);
 
     static constexpr int width() { return kBoardWidth; }
     static constexpr int height() { return kBoardHeight; }
@@ -34,13 +33,14 @@ class Board {
     void set(int x, int y, Cell value);
 
     void lock(const Piece& piece);
-    void lock(const PieceCells& cells, Cell value);
 
     bool isRowFull(int y) const;
     int clearFullRows();
     bool hasOccupiedCellInHiddenRows() const;
 
    private:
+    void lock(const PieceCells& cells, Cell value);
+
     static constexpr std::size_t index(int x, int y) {
         return static_cast<std::size_t>(y * kBoardWidth + x);
     }

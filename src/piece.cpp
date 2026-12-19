@@ -1,5 +1,7 @@
+#include <algorithm>
 #include <array>
 #include <cstddef>
+#include <random>
 #include "piece.h"
 #include "board.h"
 
@@ -137,7 +139,7 @@ PieceCells boardCells(const Piece& piece) {
 bool canPlace(const Board& board, PieceType type, Rotation rotation, int x, int y) {
     const PieceCells cells = boardCells(type, rotation, x, y);
     for (const Position& cell : cells) {
-        if (!board.isInside(cell.x, cell.y) || !board.isEmpty(cell.x, cell.y)) {
+        if (!board.isEmpty(cell.x, cell.y)) {
             return false;
         }
     }
@@ -149,8 +151,9 @@ bool canPlace(const Board& board, const Piece& piece) {
 }
 
 Piece spawnPiece(PieceType type) {
-    // Spec: local-grid origin x = 3, y = 0 (hidden rows) for default 10-column board.
-    return Piece{ type, Rotation::Spawn, Position{ 3, 0 } };
+    // Spec: spawn grid centered on the board, with y = 0 in the hidden rows.
+    constexpr int spawnX = (kBoardWidth - 4) / 2;
+    return Piece{ type, Rotation::Spawn, Position{ spawnX, 0 } };
 }
 
 bool canSpawn(const Board& board, PieceType type) {
@@ -158,31 +161,11 @@ bool canSpawn(const Board& board, PieceType type) {
 }
 
 Rotation rotateCw(Rotation rotation) {
-    switch (rotation) {
-        case Rotation::Spawn:
-            return Rotation::Right;
-        case Rotation::Right:
-            return Rotation::Reverse;
-        case Rotation::Reverse:
-            return Rotation::Left;
-        case Rotation::Left:
-            return Rotation::Spawn;
-    }
-    return Rotation::Spawn;
+    return static_cast<Rotation>((static_cast<std::uint8_t>(rotation) + 1) % 4);
 }
 
 Rotation rotateCcw(Rotation rotation) {
-    switch (rotation) {
-        case Rotation::Spawn:
-            return Rotation::Left;
-        case Rotation::Left:
-            return Rotation::Reverse;
-        case Rotation::Reverse:
-            return Rotation::Right;
-        case Rotation::Right:
-            return Rotation::Spawn;
-    }
-    return Rotation::Spawn;
+    return static_cast<Rotation>((static_cast<std::uint8_t>(rotation) + 3) % 4);
 }
 
 bool tryRotateCw(const Board& board, Piece& piece) {
@@ -191,6 +174,40 @@ bool tryRotateCw(const Board& board, Piece& piece) {
 
 bool tryRotateCcw(const Board& board, Piece& piece) {
     return rotateWithKicks(board, piece, rotateCcw(piece.rotation), false);
+}
+
+void PieceQueue::refill() {
+    // Keep the required number of upcoming pieces available.
+    const std::size_t target = static_cast<std::size_t>(kPreviewCount);
+    while (pending_.size() < target) {
+        std::array<PieceType, 7> bag = { {
+            PieceType::I, PieceType::O, PieceType::T, PieceType::J,
+            PieceType::L, PieceType::S, PieceType::Z,
+        } };
+        std::shuffle(bag.begin(), bag.end(), generator_);
+        for (PieceType type : bag) {
+            pending_.push_back(type);
+        }
+    }
+}
+
+PieceQueue::PieceQueue(std::uint32_t seed) : generator_(seed) {
+    refill();
+}
+
+PieceType PieceQueue::takeNext() {
+    const PieceType next = pending_.front();
+    pending_.pop_front();
+    refill();
+    return next;
+}
+
+std::array<PieceType, kPreviewCount> PieceQueue::preview() const {
+    std::array<PieceType, kPreviewCount> result{};
+    for (std::size_t i = 0; i < static_cast<std::size_t>(kPreviewCount); ++i) {
+        result[i] = pending_[i];
+    }
+    return result;
 }
 
 }  // namespace blockfall

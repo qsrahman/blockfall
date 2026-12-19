@@ -3,12 +3,14 @@
 int run_board_tests();
 int run_piece_tests();
 int run_srs_tests();
+int run_queue_tests();
 
 int main() {
     int failed = 0;
     failed += run_board_tests();
     failed += run_piece_tests();
     failed += run_srs_tests();
+    failed += run_queue_tests();
 
     if (failed != 0) {
         std::cerr << "blockfall_tests: FAILED (" << failed << " failure group(s))\n";

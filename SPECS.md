@@ -555,13 +555,13 @@ Use a fixed-step simulation accumulator. Cap unusually large frame deltas (for e
 Suggested types:
 
 ```cpp
-enum class TetrominoType { I, O, T, J, L, S, Z };
+enum class PieceType { I, O, T, J, L, S, Z };
 enum class Rotation { Spawn, Right, Reverse, Left };
 enum class GameMode { Marathon, Sprint };
 enum class GameState { MainMenu, Playing, Paused, GameOver, Completed };
 
-struct CellPosition { int x; int y; };
-struct Piece { TetrominoType type; Rotation rotation; int x; int y; };
+struct Position { int x; int y; };
+struct Piece { PieceType type; Rotation rotation; Position origin; };
 struct InputFrame { /* held and just-pressed actions */ };
 struct GameRules { /* gravity, DAS, ARR, lock delay, reset limit */ };
 struct GameStats { int score; int lines; int level; int combo; bool backToBack; };

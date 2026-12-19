@@ -7,7 +7,7 @@ Every third-party asset must have a clear source and license.
 
 | File | Source asset | Author | Source | License | Notes |
 |---|---|---|---|---|---|
-| `fonts/Kenney Pixel.ttf` | Kenney Fonts pack (`Fonts/Kenney Pixel.ttf`) | Kenney (www.kenney.nl) | https://kenney.nl/assets/kenney-fonts | CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/) | Pixel/arcade display font used for UI text. |
+| `fonts/KenneyPixel.ttf` | Kenney Fonts pack (`Fonts/Kenney Pixel.ttf`) | Kenney (www.kenney.nl) | https://kenney.nl/assets/kenney-fonts | CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/) | Pixel/arcade display font used for UI text. |
 
 ## Sound effects (SFX only, v1)
 

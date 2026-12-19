@@ -55,6 +55,7 @@ add_executable(blockfall_tests
   tests/board_tests.cpp
   tests/piece_tests.cpp
   tests/srs_tests.cpp
+  tests/queue_tests.cpp
   tests/test_support.h
 )
 
@@ -74,5 +75,5 @@ else()
 endif()
 
 enable_testing()
-add_test(NAME blockfall_smoke COMMAND blockfall_tests)
+add_test(NAME blockfall_tests COMMAND blockfall_tests)
 

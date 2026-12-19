@@ -4,10 +4,8 @@
 
 namespace {
 
-int tests_run = 0;
-int tests_failed = 0;
-
 using blockfall::Board;
+using blockfall::test::counts;
 
 void fillRow(Board& board, int y, Board::Cell value = 1) {
     for (int x = 0; x < Board::width(); ++x) {
@@ -28,10 +26,10 @@ int countOccupiedInRow(const Board& board, int y) {
 void test_empty_board() {
     Board board;
 
-    BF_TEST(board.width() == 10);
-    BF_TEST(board.height() == 22);
-    BF_TEST(board.visibleHeight() == 20);
-    BF_TEST(board.hiddenRows() == 2);
+    BF_TEST_EQ(board.width(), 10);
+    BF_TEST_EQ(board.height(), 22);
+    BF_TEST_EQ(board.visibleHeight(), 20);
+    BF_TEST_EQ(board.hiddenRows(), 2);
 
     for (int y = 0; y < board.height(); ++y) {
         for (int x = 0; x < board.width(); ++x) {
@@ -115,7 +113,7 @@ void test_single_line_clear() {
     board.set(0, 20, 7);  // marker above cleared row
 
     const int cleared = board.clearFullRows();
-    BF_TEST(cleared == 1);
+    BF_TEST_EQ(cleared, 1);
     BF_TEST(board.at(0, 21) == 7);  // marker fell one row
     BF_TEST(countOccupiedInRow(board, 20) == 0);
     BF_TEST(countOccupiedInRow(board, 0) == 0);
@@ -190,7 +188,7 @@ void test_clear_full_rows_preserves_hidden_rows() {
     fillRow(board, 21, 1);
 
     const int cleared = board.clearFullRows();
-    BF_TEST(cleared == 1);
+    BF_TEST_EQ(cleared, 1);
     BF_TEST(board.at(4, 1) == 7);  // moved down by one
     BF_TEST(board.at(5, 2) == 8);
     BF_TEST(board.at(2, 3) == 9);
@@ -206,7 +204,7 @@ void test_top_rows_become_empty_after_clear() {
     fillRow(board, 21, 1);  // now bottom is full
 
     const int cleared = board.clearFullRows();
-    BF_TEST(cleared == 1);
+    BF_TEST_EQ(cleared, 1);
     for (int x = 0; x < Board::width(); ++x) {
         BF_TEST(board.isEmpty(x, 0));  // top row became empty
     }
@@ -232,8 +230,7 @@ void test_hidden_row_occupancy() {
 }  // namespace
 
 int run_board_tests() {
-    tests_run = 0;
-    tests_failed = 0;
+    counts().reset();
 
     test_empty_board();
     test_bounds();
@@ -248,6 +245,7 @@ int run_board_tests() {
     test_top_rows_become_empty_after_clear();
     test_hidden_row_occupancy();
 
-    std::cout << "board_tests: " << (tests_run - tests_failed) << "/" << tests_run << " passed\n";
-    return tests_failed;
+    std::cout << "board_tests: " << (counts().run - counts().failed) << "/" << counts().run
+              << " passed\n";
+    return counts().failed;
 }

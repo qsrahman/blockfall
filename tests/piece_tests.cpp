@@ -7,10 +7,8 @@
 
 namespace {
 
-int tests_run = 0;
-int tests_failed = 0;
-
 using blockfall::Board;
+using blockfall::test::counts;
 using blockfall::Position;
 using blockfall::Piece;
 using blockfall::PieceCells;
@@ -94,7 +92,7 @@ void test_rotation_cycle_returns_to_spawn() {
     for (PieceType type : kAllTypes) {
         Rotation r = Rotation::Spawn;
         r = blockfall::rotateCw(r);
-        BF_TEST(r == Rotation::Right);
+        BF_TEST_EQ(r, Rotation::Right);
         r = blockfall::rotateCw(r);
         BF_TEST(r == Rotation::Reverse);
         r = blockfall::rotateCw(r);
@@ -138,8 +136,8 @@ void test_spawn_position_and_can_spawn() {
         const Piece piece = blockfall::spawnPiece(type);
         BF_TEST(piece.type == type);
         BF_TEST(piece.rotation == Rotation::Spawn);
-        BF_TEST(piece.origin.x == 3);
-        BF_TEST(piece.origin.y == 0);
+        BF_TEST_EQ(piece.origin.x, 3);
+        BF_TEST_EQ(piece.origin.y, 0);
         BF_TEST(blockfall::canSpawn(board, type));
         BF_TEST(blockfall::canPlace(board, piece));
     }
@@ -173,8 +171,7 @@ void test_can_place_rejects_bounds_and_occupied() {
 }  // namespace
 
 int run_piece_tests() {
-    tests_run = 0;
-    tests_failed = 0;
+    counts().reset();
 
     test_orientation_cell_counts_and_bounds();
     test_spawn_orientations_match_spec();
@@ -183,6 +180,7 @@ int run_piece_tests() {
     test_spawn_position_and_can_spawn();
     test_can_place_rejects_bounds_and_occupied();
 
-    std::cout << "piece_tests: " << (tests_run - tests_failed) << "/" << tests_run << " passed\n";
-    return tests_failed;
+    std::cout << "piece_tests: " << (counts().run - counts().failed) << "/" << counts().run
+              << " passed\n";
+    return counts().failed;
 }

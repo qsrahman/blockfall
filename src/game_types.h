@@ -2,7 +2,6 @@
 
 namespace blockfall {
 
-inline constexpr int kPreviewCount = 5;
 inline constexpr int kLockDelayMs = 500;
 inline constexpr int kLockResetLimit = 15;
 inline constexpr int kDasMs = 150;

@@ -475,7 +475,7 @@ A small collection of drawing helpers is sufficient, for example:
 void drawPanel(Rectangle bounds, const char* title);
 void drawTextCentered(const char* text, Rectangle bounds, int fontSize, Color color);
 void drawButton(Rectangle bounds, const char* label, bool selected);
-void drawPiecePreview(TetrominoType type, Rectangle bounds, bool dimmed);
+void drawPiecePreview(PieceType type, Rectangle bounds, bool dimmed);
 void drawGameplay(const Game& game, const UiLayout& layout);
 void drawMainMenu(const UiViewState& ui, const Records& records);
 void drawPauseOverlay(const UiViewState& ui);

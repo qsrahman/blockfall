@@ -1,7 +1,7 @@
 # Blockfall — Implementation Plan
 
 ## Status
-- **State:** Planning complete, ready for implementation
+- **State:** Phase 1 deterministic core complete; Phase 2 gameplay/UI wiring next
 - **Target:** macOS-first initial implementation (code kept cross-platform per specs)
 - **Source of truth:** [`SPECS.md`](SPECS.md) and [`UI_UX.md`](UI_UX.md)
 
@@ -116,7 +116,7 @@ Verification:
 
 Slices:
 - [x] **1.1 Core types + board basics**
-  - Add core enums/value types (`TetrominoType`, `Rotation`, `GameMode`, `GameState`, `CellPosition`, `Piece`, `InputFrame`, `GameRules`, `GameStats`).
+  - Add `PieceType`, `Rotation`, `Position`, and `Piece`; defer `GameMode`, `GameState`, `InputFrame`, `GameRules`, and `GameStats` to the game/session layer.
   - Implement `Board` storage (10x22) and read-only access.
   - Tests: empty board, bounds/collision basics.
 - [x] **1.2 Piece geometry + spawn placement**
@@ -129,7 +129,7 @@ Slices:
 - [x] **1.4 SRS data + rotation/kick resolver**
   - Implement SRS kick tables (JLSTZ/I), Y-sign conversion (table Y-up -> board Y-down), rotation candidate resolution.
   - Tests: wall/floor kicks, blocked rotation leaves piece unchanged, I/JLSTZ table separation.
-- [ ] **1.5 Seven-bag + next queue**
+- [x] **1.5 Seven-bag + next queue**
   - Implement deterministic bag randomizer (`std::mt19937`, injectable seed) and 5-piece preview queue.
   - Tests: fixed seed repeatable, each bag contains each piece once, queue maintains >=5 previews.
   - **Review checkpoint:** core model is complete and well-tested before gameplay wiring.

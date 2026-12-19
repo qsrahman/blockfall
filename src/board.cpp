@@ -12,10 +12,6 @@ void Board::clear() {
     cells_.fill(kEmpty);
 }
 
-void Board::fill(Cell value) {
-    cells_.fill(value);
-}
-
 bool Board::isInside(int x, int y) {
     return x >= 0 && x < kBoardWidth && y >= 0 && y < kBoardHeight;
 }

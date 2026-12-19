@@ -1,7 +1,10 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
+#include <deque>
+#include <random>
 
 namespace blockfall {
 
@@ -51,5 +54,26 @@ Rotation rotateCcw(Rotation rotation);
 // The caller must supply a currently placeable piece.
 bool tryRotateCw(const Board& board, Piece& piece);
 bool tryRotateCcw(const Board& board, Piece& piece);
+
+// Number of upcoming pieces exposed by the next-queue preview.
+inline constexpr int kPreviewCount = 5;
+
+// Deterministic seven-bag source. Seeds are injectable for tests and replayable runs.
+class PieceQueue {
+public:
+    explicit PieceQueue(std::uint32_t seed);
+
+    // Consume the next piece; the queue refills so previews stay available.
+    PieceType takeNext();
+
+    // The next five pieces, starting with the one takeNext() will return.
+    std::array<PieceType, kPreviewCount> preview() const;
+
+private:
+    void refill();
+
+    std::mt19937 generator_;
+    std::deque<PieceType> pending_;
+};
 
 }  // namespace blockfall

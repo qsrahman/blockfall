@@ -2,7 +2,7 @@
 
 Blockfall is a small, polished, single-player falling-block puzzle game (Tetris-style) for desktop.
 
-**Status:** early development (Phase 0 scaffold). See [`PLAN.md`](PLAN.md) for the incremental build plan.
+**Status:** early development (Phases 0–1 core complete; gameplay/UI wiring next). See [`PLAN.md`](PLAN.md) for the incremental build plan.
 
 ## Specs
 - Gameplay/architecture: [`SPECS.md`](SPECS.md)
@@ -39,8 +39,8 @@ Notes:
 - `assets/` is copied next to the built executable as a post-build step.
 - `blockfall_core` contains deterministic game logic and is kept free of raylib dependencies; `blockfall_tests` links only `blockfall_core`.
 
-## Current controls (temporary Phase 0 smoke)
-- The current build opens a raylib window and exits after a smoke frame. Real controls/gameplay are implemented in later phases.
+## Current app (temporary smoke window)
+- The current build opens a raylib window, draws one smoke frame, and exits. Gameplay and controls arrive in Phase 2.
 
 ## Reference
 - A local tutorial project (`/Users/qsami/Projects/raylib/tetris-game-with-raylib`) was reviewed for inspiration only. Its README claims MIT but no `LICENSE` file is present there, so Blockfall does not copy its code/assets; relevant ideas are reimplemented to match `SPECS.md`/`UI_UX.md`.
