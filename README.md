@@ -2,7 +2,7 @@
 
 Blockfall is a small, polished, single-player falling-block puzzle game (Tetris-style) for desktop.
 
-**Status:** early development (Phase 2 playable prototype; modern mechanics and UI polish next). See [`PLAN.md`](PLAN.md) for the incremental build plan.
+**Status:** early development (Phase 3 mechanics in progress; SRS rotation and Hold are implemented, with ghost piece, lock delay, and UI polish still to come). See [`PLAN.md`](PLAN.md) for the incremental build plan.
 
 ## Specs
 - Gameplay/architecture: [`SPECS.md`](SPECS.md)
@@ -41,7 +41,8 @@ Notes:
 
 ## Current app (minimal playable prototype)
 - The app starts a Marathon run immediately on launch.
-- Controls: `←`/`A` and `→`/`D` move, `↓`/`S` soft-drop, `Space` hard-drops, `P`/`Esc` pauses, and `R` restarts after top-out.
+- Controls: `←`/`A` and `→`/`D` move, `↓`/`S` soft-drops, `Space` hard-drops, `↑`/`X` rotates clockwise, `Z` rotates counter-clockwise, `C`/`Left Shift` holds, `P`/`Esc` pauses, and `R` restarts after top-out.
+- Soft drop replaces gravity while held; pieces lock when they land (the 500 ms lock delay is still deferred). Renderer only draws the visible 20 rows, so newly spawned pieces are hidden until they descend.
 - Rendering is intentionally basic; the full menu/HUD layout and letterboxing arrive in Phase 5.
 
 ## Reference

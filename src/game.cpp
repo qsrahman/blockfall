@@ -44,26 +44,67 @@ Game::Game(GameRules rules, std::uint32_t seed) : rules_(rules), seed_(seed), qu
 void Game::resetRun() {
     board_.clear();
     queue_ = PieceQueue(seed_);
-    activePiece_ = spawnPiece(PieceType::I);
+    activePiece_ = Piece{};
+    heldType_.reset();
+    holdUsed_ = false;
     stats_ = GameStats{};
     gravityAccumulatorSeconds_ = 0.0;
     softDropAccumulatorSeconds_ = 0.0;
 }
 
 /**
- * Spawns the next active piece from the queue.
+ * Spawns a specific piece type at the standard spawn position.
  * @return True if the piece was successfully spawned, false if it caused a top-out.
  */
-bool Game::spawnActivePiece() {
-    activePiece_ = spawnPiece(queue_.takeNext());
-    gravityAccumulatorSeconds_ = 0.0;
-    softDropAccumulatorSeconds_ = 0.0;
-    // Check if the newly spawned piece can be placed on the board.
-    if (!canPlace(board_, activePiece_)) {
+bool Game::spawnPieceType(PieceType type) {
+    const Piece candidate = spawnPiece(type);
+    if (!canPlace(board_, candidate)) {
         state_ = GameState::GameOver;
         return false;
     }
+    activePiece_ = candidate;
+    gravityAccumulatorSeconds_ = 0.0;
+    softDropAccumulatorSeconds_ = 0.0;
     return true;
+}
+
+/**
+ * Spawns the next active piece from the queue, consuming it only on a valid spawn.
+ * @return True if the piece was successfully spawned, false if it caused a top-out.
+ */
+bool Game::spawnActivePiece() {
+    const PieceType next = queue_.preview()[0];
+    if (!spawnPieceType(next)) {
+        return false;
+    }
+    queue_.takeNext();
+    return true;
+}
+
+/**
+ * Stores or swaps the active piece once per lock.
+ */
+void Game::tryHold() {
+    if (holdUsed_) {
+        return;
+    }
+
+    if (!heldType_) {
+        const PieceType outgoing = activePiece_.type;
+        if (!spawnActivePiece()) {
+            return;
+        }
+        heldType_ = outgoing;
+        holdUsed_ = true;
+        return;
+    }
+
+    const PieceType outgoing = activePiece_.type;
+    if (!spawnPieceType(*heldType_)) {
+        return;
+    }
+    heldType_ = outgoing;
+    holdUsed_ = true;
 }
 
 /**
@@ -95,6 +136,27 @@ bool Game::tryMoveDown(bool fromSoftDrop) {
     activePiece_ = candidate;
     if (fromSoftDrop) {
         ++stats_.score;
+    }
+    return true;
+}
+
+/**
+ * Returns whether moving the active piece down one cell would collide.
+ */
+bool Game::isGrounded() const {
+    return !canPlace(board_, activePiece_.type, activePiece_.rotation, activePiece_.origin.x,
+                     activePiece_.origin.y + 1);
+}
+
+/**
+ * Advances the active piece one cell downward, locking it when it lands.
+ * @param fromSoftDrop True when the move came from soft drop, which scores one point.
+ * @return True if the piece is still active, false if it locked or topped out.
+ */
+bool Game::advanceDown(bool fromSoftDrop) {
+    if (!tryMoveDown(fromSoftDrop) || isGrounded()) {
+        lockActivePiece();
+        return false;
     }
     return true;
 }
@@ -134,6 +196,7 @@ void Game::lockActivePiece() {
         state_ = GameState::GameOver;
         return;
     }
+    holdUsed_ = false;
     spawnActivePiece();
 }
 
@@ -175,6 +238,12 @@ void Game::update(double fixedDeltaSeconds, const InputFrame& input) {
         return;
     }
 
+    // A hold resolves the whole piece transition, so other inputs this tick are ignored.
+    if (input.holdPressed && holdAvailable()) {
+        tryHold();
+        return;
+    }
+
     // DAS/ARR is Phase 3.4; for now horizontal movement is one cell per press edge.
     if (input.moveLeftPressed) {
         tryMoveHorizontal(-1);
@@ -183,23 +252,36 @@ void Game::update(double fixedDeltaSeconds, const InputFrame& input) {
         tryMoveHorizontal(1);
     }
 
+    // One rotation per tick; clockwise wins if both edges arrive together.
+    if (input.rotateCwPressed) {
+        tryRotateCw(board_, activePiece_);
+    } else if (input.rotateCcwPressed) {
+        tryRotateCcw(board_, activePiece_);
+    }
+
+    // Soft drop replaces gravity while held, so the two sources cannot both move this tick.
     if (input.softDropHeld) {
         const int cellsPerSecond = std::max(1, rules_.softDropCellsPerSecond);
         const double softDropInterval = 1.0 / static_cast<double>(cellsPerSecond);
         softDropAccumulatorSeconds_ += delta;
         while (softDropAccumulatorSeconds_ + kAccumulatorEpsilon >= softDropInterval) {
             softDropAccumulatorSeconds_ -= softDropInterval;
-            tryMoveDown(true);
+            if (!advanceDown(true)) {
+                return;
+            }
         }
-    } else {
-        softDropAccumulatorSeconds_ = 0.0;
+        gravityAccumulatorSeconds_ = 0.0;
+        return;
     }
 
+    softDropAccumulatorSeconds_ = 0.0;
     gravityAccumulatorSeconds_ += delta;
     const double gravityInterval = gravityIntervalSeconds(stats_.level);
     while (gravityAccumulatorSeconds_ + kAccumulatorEpsilon >= gravityInterval) {
         gravityAccumulatorSeconds_ -= gravityInterval;
-        tryMoveDown(false);
+        if (!advanceDown(false)) {
+            return;
+        }
     }
 }
 

@@ -56,14 +56,18 @@ int main() {
         copyHeld(pending, frameInput);
 
         if (pending.pausePressed) {
+            pending.pausePressed = false;
             if (game.state() == blockfall::GameState::Playing) {
                 game.pause();
             } else if (game.state() == blockfall::GameState::Paused) {
                 game.resume();
             }
         }
-        if (pending.restartPressed && game.state() == blockfall::GameState::GameOver) {
-            game.restart();
+        if (pending.restartPressed) {
+            pending.restartPressed = false;
+            if (game.state() == blockfall::GameState::GameOver) {
+                game.restart();
+            }
         }
         if (game.state() != blockfall::GameState::Playing) {
             blockfall::clearPressedEdges(pending);

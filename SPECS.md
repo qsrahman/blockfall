@@ -231,7 +231,7 @@ The orientation geometry and pivot convention must be consistent with these tabl
 - **Soft drop:** while the soft-drop key is held, attempt to move the active piece downward at an accelerated repeat rate. Award 1 point for each cell moved by soft drop.
 - **Hard drop:** move the piece to its ghost position, award 2 points per cell descended, then lock it immediately.
 - **Gravity:** automatically advances the active piece downward based on the current level's gravity interval. Use the following 60 Hz frame intervals, indexed by level: `48, 43, 38, 33, 28, 23, 18, 13, 8, 6, 5, 4, 3, 2, 1`. Level 15 and above use 1 frame. Convert to seconds by dividing by 60; the fixed-step simulation may accumulate this interval precisely.
-- **Soft-drop repeat:** while soft drop is held, attempt one downward cell every 1/60 second, independently of the normal gravity interval. If a soft-drop attempt cannot move the piece, do not award a point.
+- **Soft-drop repeat:** while soft drop is held, attempt one downward cell every 1/60 second, independently of the normal gravity interval. Normal gravity is suspended while soft drop is held so the two sources cannot move the piece in the same update. If a soft-drop attempt cannot move the piece, do not award a point.
 - **Grounded state:** a piece is grounded when moving it down one cell would collide.
 - **Lock delay:** when first grounded, start a 500 ms lock timer.
 - **Lock reset:** a successful horizontal move or rotation while grounded resets the lock timer, up to 15 resets for the current piece. Failed movement/rotation does not reset it.

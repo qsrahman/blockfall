@@ -1,7 +1,7 @@
 # Blockfall — Implementation Plan
 
 ## Status
-- **State:** Phase 1 deterministic core complete; Phase 2 gameplay/UI wiring next
+- **State:** Phases 1-2 complete; Phase 3 SRS and Hold complete; Phase 3.3 Ghost piece next
 - **Target:** macOS-first initial implementation (code kept cross-platform per specs)
 - **Source of truth:** [`SPECS.md`](SPECS.md) and [`UI_UX.md`](UI_UX.md)
 
@@ -163,12 +163,12 @@ Verification:
 **Goal:** modern-feeling piece control.
 
 Slices:
-- [ ] **3.1 SRS integration into gameplay**
+- [x] **3.1 SRS integration into gameplay**
   - Use full SRS resolver for CW/CCW rotations in `Game` (including O behavior).
   - Tests: gameplay-level rotation/kick cases.
-- [ ] **3.2 Hold**
+- [x] **3.2 Hold**
   - Hold once-per-lock, swap/empty-slot behavior, spawn-orientation reset, invalid-hold handling per spec.
-  - Tests: hold availability/reset and swap correctness.
+  - Tests: hold availability/reset, swap correctness, and blocked-hold handling.
 - [ ] **3.3 Ghost piece**
   - Compute lowest valid position; expose read-only ghost for renderer.
   - Tests: ghost matches hard-drop destination.
@@ -178,7 +178,7 @@ Slices:
   - **Review checkpoint:** controls feel modern and rules are test-covered.
 
 Verification:
-- SRS/hold/ghost/lock-delay rules pass deterministic tests.
+- SRS rotation and Hold rules pass deterministic tests; ghost/lock-delay coverage arrives with those slices.
 - No state corruption on failed actions.
 
 ### Phase 4 — Scoring, progression, and modes

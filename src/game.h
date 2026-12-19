@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 
 #include "board.h"
 #include "game_types.h"
@@ -27,14 +28,20 @@ public:
     const GameStats& stats() const { return stats_; }
     const PieceQueue& queue() const { return queue_; }
     const GameRules& rules() const { return rules_; }
+    std::optional<PieceType> heldPiece() const { return heldType_; }
+    bool holdAvailable() const { return !holdUsed_; }
 
 private:
     friend class GameTestAccess;
 
     void resetRun();
+    bool spawnPieceType(PieceType type);
     bool spawnActivePiece();
+    void tryHold();
     bool tryMoveHorizontal(int dx);
     bool tryMoveDown(bool fromSoftDrop);
+    bool isGrounded() const;
+    bool advanceDown(bool fromSoftDrop);
     int dropDistance() const;
     void hardDrop();
     void lockActivePiece();
@@ -50,6 +57,8 @@ private:
     Board board_{};
     PieceQueue queue_;
     Piece activePiece_{};
+    std::optional<PieceType> heldType_{};
+    bool holdUsed_ = false;
     GameStats stats_{};
 };
 

@@ -2,6 +2,7 @@
 
 #include <raylib.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdio>
@@ -84,6 +85,33 @@ void drawCell(int x, int y, Color color) {
     DrawRectangleLines(x, y, kCellSize, kCellSize, kGrid);
 }
 
+void drawPreviewCell(int x, int y, int size, Color color) {
+    DrawRectangle(x + 1, y + 1, size - 2, size - 2, color);
+    DrawRectangleLines(x, y, size, size, kGrid);
+}
+
+void drawPiecePreview(PieceType type, int centerX, int centerY, int cellSize, Color color) {
+    const PieceCells cells = localCells(type, Rotation::Spawn);
+    int minX = cells[0].x;
+    int maxX = cells[0].x;
+    int minY = cells[0].y;
+    int maxY = cells[0].y;
+    for (const Position& cell : cells) {
+        minX = std::min(minX, cell.x);
+        maxX = std::max(maxX, cell.x);
+        minY = std::min(minY, cell.y);
+        maxY = std::max(maxY, cell.y);
+    }
+
+    const int width = (maxX - minX + 1) * cellSize;
+    const int height = (maxY - minY + 1) * cellSize;
+    const int originX = centerX - width / 2 - minX * cellSize;
+    const int originY = centerY - height / 2 - minY * cellSize;
+    for (const Position& cell : cells) {
+        drawPreviewCell(originX + cell.x * cellSize, originY + cell.y * cellSize, cellSize, color);
+    }
+}
+
 void drawBoard(const Game& game) {
     DrawRectangleLinesEx(Rectangle{332, 78, 296, 580}, 2, kBorder);
     DrawRectangle(kBoardX, kBoardY, kCellSize * kBoardWidth, kCellSize * kVisibleRows, kPanel);
@@ -119,12 +147,28 @@ void drawHud(const Game& game) {
     drawText("BLOCKFALL", 40, 26, 28, kText);
     drawText(game.mode() == GameMode::Marathon ? "MARATHON" : "SPRINT", 410, 32, 20, kAccent);
 
+    DrawRectangleLinesEx(Rectangle{112, 112, 164, 128}, 2, kBorder);
+    drawText("HOLD", 128, 124, 18, kMutedText);
+    const auto held = game.heldPiece();
+    if (!held) {
+        drawText("EMPTY", 160, 176, 16, kMutedText);
+    } else {
+        const Color heldColor =
+            game.holdAvailable() ? colorForType(*held) : Fade(colorForType(*held), 0.35f);
+        drawPiecePreview(*held, 194, 186, 18, heldColor);
+    }
+    if (!game.holdAvailable()) {
+        drawText("USED", 232, 124, 14, kMutedText);
+    }
+
     DrawRectangleLinesEx(Rectangle{112, 258, 164, 232}, 2, kBorder);
     drawText("CONTROLS", 128, 272, 18, kMutedText);
     drawText("LEFT/RIGHT MOVE", 128, 312, 14, kMutedText);
     drawText("DOWN SOFT DROP", 128, 340, 14, kMutedText);
     drawText("SPACE HARD DROP", 128, 368, 14, kMutedText);
-    drawText("P PAUSE / R RESTART", 128, 396, 14, kMutedText);
+    drawText("UP/X CW ROTATE", 128, 396, 14, kMutedText);
+    drawText("Z CCW ROTATE", 128, 424, 14, kMutedText);
+    drawText("C/SHIFT HOLD", 128, 452, 14, kMutedText);
 
     DrawRectangleLinesEx(Rectangle{684, 112, 164, 258}, 2, kBorder);
     drawText("NEXT", 700, 124, 18, kMutedText);
@@ -144,7 +188,14 @@ void drawHud(const Game& game) {
     drawText(line, 700, 452, 18, kText);
     std::snprintf(line, sizeof(line), "LINES %d", stats.lines);
     drawText(line, 700, 494, 18, kText);
-    drawText("P PAUSE  R RESTART", 40, 676, 16, kMutedText);
+
+    if (game.state() == GameState::Paused) {
+        drawText("P / ESC RESUME", 40, 676, 16, kMutedText);
+    } else if (game.state() == GameState::GameOver) {
+        drawText("R RESTART", 40, 676, 16, kMutedText);
+    } else {
+        drawText("P / ESC PAUSE", 40, 676, 16, kMutedText);
+    }
 }
 
 void drawOverlay(const Game& game) {
