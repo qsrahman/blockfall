@@ -119,7 +119,7 @@ Slices:
   - Add core enums/value types (`TetrominoType`, `Rotation`, `GameMode`, `GameState`, `CellPosition`, `Piece`, `InputFrame`, `GameRules`, `GameStats`).
   - Implement `Board` storage (10x22) and read-only access.
   - Tests: empty board, bounds/collision basics.
-- [ ] **1.2 Piece geometry + spawn placement**
+- [x] **1.2 Piece geometry + spawn placement**
   - Implement tetromino orientation data for all 7 pieces (4 states) using spec grid/pivot conventions.
   - Implement placement validation and spawn-position helpers.
   - Tests: 4 unique cells/orientation, rotation cycle, O visual invariance.

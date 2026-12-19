@@ -21,6 +21,8 @@ add_library(blockfall_core
   src/board.cpp
   src/board.h
   src/game_types.h
+  src/piece.cpp
+  src/piece.h
 )
 
 target_include_directories(blockfall_core
@@ -51,6 +53,7 @@ add_custom_command(
 add_executable(blockfall_tests
   tests/test_main.cpp
   tests/board_tests.cpp
+  tests/piece_tests.cpp
   tests/test_support.h
 )
 
