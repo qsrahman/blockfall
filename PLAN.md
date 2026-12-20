@@ -1,7 +1,7 @@
 # Blockfall — Implementation Plan
 
 ## Status
-- **State:** Phases 1-4.3 and 5.1-5.4 complete; Phase 5.5 persistence/polish next
+- **State:** Phases 1-5.5 complete; Phase 6 quality/release pass next
 - **Target:** macOS-first initial implementation (code kept cross-platform per specs)
 - **Source of truth:** [`SPECS.md`](SPECS.md) and [`UI_UX.md`](UI_UX.md)
 
@@ -212,13 +212,13 @@ Slices:
 - [x] **5.3 Menu + overlays + UI input**
   - Main menu, pause overlay, result overlays; keyboard navigation and mouse hover/click/pressed states for UI actions.
   - Pause restart confirmation (`RESTART? YES / NO`); input-edge reset on transitions.
-- [ ] **5.4 Audio (SFX only) + assets manifest**
+- [x] **5.4 Audio (SFX only) + assets manifest**
   - Bundle CC0 font/SFX, add `assets/ASSETS.md` with source/license.
   - Audio load/play/mute/fallback/unload; no music.
-- [ ] **5.5 Persistence + final UI polish**
+- [x] **5.5 Persistence + final UI polish**
   - Versioned key/value save/load/validate/atomic write in user-data dir.
   - Persist best score/time + sound setting; wire `NEW RECORD` and sound indicator.
-  - Cosmetic effects (line-clear/level-up/callouts) without affecting simulation.
+  - Tick events are exposed for SFX; no extra line-clear/level-up callouts were added.
   - **Review checkpoint:** UX complete and safe fallbacks verified.
 
 Verification:

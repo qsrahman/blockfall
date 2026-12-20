@@ -422,7 +422,7 @@ void drawResultOverlay(const Game& game, const UiViewState& ui) {
     }
 
     drawCompactButton(kResultRetryRect, "RETRY", ui.resultIndex == 0, ui, kAccent);
-    drawCompactButton(kResultMenuRect, "MENU", ui.resultIndex == 1, ui, kAccent);
+    drawCompactButton(kResultMenuRect, "MAIN MENU", ui.resultIndex == 1, ui, kAccent);
 
     drawTextCentered("ENTER SELECT   ESC MENU", Rectangle{kResultPanelRect.x, 486, kResultPanelRect.width, 20},
                      14, kMutedText);

@@ -5,6 +5,7 @@
 #include "audio.h"
 #include "game.h"
 #include "input.h"
+#include "persistence.h"
 #include "renderer.h"
 
 namespace {
@@ -66,6 +67,36 @@ void clearPending(blockfall::InputFrame& pending) {
     pending = {};
 }
 
+void syncSaveFromUi(blockfall::SaveData& save, const blockfall::UiViewState& ui,
+                    const std::filesystem::path& path) {
+    save.soundEnabled = ui.soundEnabled;
+    save.marathonBestScore = ui.bestMarathonScore;
+    save.sprintBestTimeMs = ui.bestSprintTimeMs;
+    save.sprintHasBestTime = ui.hasBestSprintTime;
+    blockfall::saveSaveData(path, save);
+}
+
+void applyResultRecords(const blockfall::Game& game, blockfall::UiViewState& ui) {
+    ui.newRecord = false;
+    if (game.state() == blockfall::GameState::GameOver &&
+        game.mode() == blockfall::GameMode::Marathon) {
+        if (game.stats().score > ui.bestMarathonScore) {
+            ui.bestMarathonScore = game.stats().score;
+            ui.newRecord = true;
+        }
+        return;
+    }
+    if (game.state() == blockfall::GameState::Completed &&
+        game.mode() == blockfall::GameMode::Sprint) {
+        const int timeMs = static_cast<int>(game.elapsedSeconds() * 1000.0);
+        if (!ui.hasBestSprintTime || timeMs < ui.bestSprintTimeMs) {
+            ui.bestSprintTimeMs = timeMs;
+            ui.hasBestSprintTime = true;
+            ui.newRecord = true;
+        }
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -83,6 +114,14 @@ int main() {
     blockfall::Game game;
     blockfall::InputMapper input;
     blockfall::UiViewState ui{};
+
+    const std::filesystem::path savePath = blockfall::defaultSavePath();
+    blockfall::SaveData save = blockfall::loadSaveData(savePath);
+    ui.soundEnabled = save.soundEnabled;
+    ui.bestMarathonScore = save.marathonBestScore;
+    ui.bestSprintTimeMs = save.sprintBestTimeMs;
+    ui.hasBestSprintTime = save.sprintHasBestTime;
+
     blockfall::AudioManager audio;
     audio.load();
     audio.setEnabled(ui.soundEnabled);
@@ -117,6 +156,8 @@ int main() {
             if (stateBefore == blockfall::GameState::GameOver ||
                 stateBefore == blockfall::GameState::Completed) {
                 ui.resultIndex = 0;
+                applyResultRecords(game, ui);
+                syncSaveFromUi(save, ui, savePath);
             }
             previousState = stateBefore;
         }
@@ -125,6 +166,7 @@ int main() {
             if (uiInput.toggleSound) {
                 ui.soundEnabled = !ui.soundEnabled;
                 audio.setEnabled(ui.soundEnabled);
+                syncSaveFromUi(save, ui, savePath);
             }
             if (blockfall::uiMainMenuMarathonHit(uiInput.mouseX, uiInput.mouseY)) {
                 ui.mainMenuIndex = 0;
@@ -170,6 +212,7 @@ int main() {
                 // M toggles sound globally.
                 ui.soundEnabled = !ui.soundEnabled;
                 audio.setEnabled(ui.soundEnabled);
+                syncSaveFromUi(save, ui, savePath);
             }
             if (!ui.pauseRestartConfirm) {
                 if (uiInput.up) ui.pauseIndex = (ui.pauseIndex + 3) % 4;
@@ -198,6 +241,7 @@ int main() {
                         case 2:  // Sound
                             ui.soundEnabled = !ui.soundEnabled;
                             audio.setEnabled(ui.soundEnabled);
+                            syncSaveFromUi(save, ui, savePath);
                             break;
                         case 3:  // Main menu
                             game = blockfall::Game{};
@@ -248,7 +292,11 @@ int main() {
 
         if (stateBefore == blockfall::GameState::GameOver ||
             stateBefore == blockfall::GameState::Completed) {
-            if (uiInput.toggleSound) { ui.soundEnabled = !ui.soundEnabled; audio.setEnabled(ui.soundEnabled); }
+            if (uiInput.toggleSound) {
+                ui.soundEnabled = !ui.soundEnabled;
+                audio.setEnabled(ui.soundEnabled);
+                syncSaveFromUi(save, ui, savePath);
+            }
             if (uiInput.up || uiInput.down) ui.resultIndex = 1 - ui.resultIndex;
             if (uiInput.mouseClicked) {
                 if (blockfall::uiResultItemHit(0, uiInput.mouseX, uiInput.mouseY)) {
@@ -287,6 +335,7 @@ int main() {
         if (uiInput.toggleSound) {
             ui.soundEnabled = !ui.soundEnabled;
             audio.setEnabled(ui.soundEnabled);
+            syncSaveFromUi(save, ui, savePath);
         }
         if (pending.pausePressed) {
             pending.pausePressed = false;
@@ -330,6 +379,7 @@ int main() {
         blockfall::drawFrame(game, ui);
     }
 
+    syncSaveFromUi(save, ui, savePath);
     audio.unload();
     blockfall::unloadRenderer();
     CloseWindow();

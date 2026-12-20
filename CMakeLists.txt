@@ -23,6 +23,8 @@ add_library(blockfall_core
   src/game.cpp
   src/game.h
   src/game_types.h
+  src/persistence.cpp
+  src/persistence.h
   src/piece.cpp
   src/piece.h
 )
@@ -65,6 +67,7 @@ add_executable(blockfall_tests
   tests/srs_tests.cpp
   tests/queue_tests.cpp
   tests/game_tests.cpp
+  tests/persistence_tests.cpp
   tests/test_support.h
 )
 

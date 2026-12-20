@@ -5,6 +5,7 @@ int run_piece_tests();
 int run_srs_tests();
 int run_queue_tests();
 int run_game_tests();
+int runPersistenceTests();
 
 int main() {
     int failed = 0;
@@ -13,6 +14,7 @@ int main() {
     failed += run_srs_tests();
     failed += run_queue_tests();
     failed += run_game_tests();
+    failed += runPersistenceTests();
 
     if (failed != 0) {
         std::cerr << "blockfall_tests: FAILED (" << failed << " failed assertion(s))\n";
