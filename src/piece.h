@@ -50,8 +50,15 @@ bool canSpawn(const Board& board, PieceType type);
 Rotation rotateCw(Rotation rotation);
 Rotation rotateCcw(Rotation rotation);
 
+struct RotationResult {
+    bool success = false;
+    bool usedFifthKick = false;  // true when the accepted SRS kick was the 5th test (index 4)
+};
+
 // Resolve a rotation with SRS kicks. On success `piece` is updated; on failure it is unchanged.
 // The caller must supply a currently placeable piece.
+RotationResult tryRotateCwDetailed(const Board& board, Piece& piece);
+RotationResult tryRotateCcwDetailed(const Board& board, Piece& piece);
 bool tryRotateCw(const Board& board, Piece& piece);
 bool tryRotateCcw(const Board& board, Piece& piece);
 

@@ -31,6 +31,8 @@ public:
     const GameRules& rules() const { return rules_; }
     std::optional<PieceType> heldPiece() const { return heldType_; }
     bool holdAvailable() const { return !holdUsed_; }
+    double elapsedSeconds() const { return elapsedSeconds_; }
+    int displayLines() const;
 
 private:
     friend class GameTestAccess;
@@ -59,6 +61,11 @@ private:
     int horizontalHeldDirection_ = 0;  // -1 left, +1 right, 0 neutral
     double lockDelayElapsedSeconds_ = 0.0;
     int lockResetsUsed_ = 0;
+    bool lastActionWasRotation_ = false;
+    bool lastRotationUsedFifthKick_ = false;
+    int comboIndex_ = -1;  // -1 inactive
+    bool backToBackActive_ = false;
+    double elapsedSeconds_ = 0.0;
 
     GameRules rules_{};
     std::uint32_t seed_ = 1u;

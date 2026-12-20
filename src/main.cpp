@@ -66,7 +66,8 @@ int main() {
         }
         if (pending.restartPressed) {
             pending.restartPressed = false;
-            if (game.state() == blockfall::GameState::GameOver) {
+            if (game.state() == blockfall::GameState::GameOver ||
+                game.state() == blockfall::GameState::Completed) {
                 game.restart();
             }
         }

@@ -32,6 +32,96 @@ double cappedDeltaSeconds(double fixedDeltaSeconds) {
     return std::clamp(fixedDeltaSeconds, 0.0, kMaxFrameDeltaSeconds);
 }
 
+int lineClearBaseScore(int linesCleared) {
+    switch (linesCleared) {
+        case 1:
+            return 100;
+        case 2:
+            return 300;
+        case 3:
+            return 500;
+        case 4:
+            return 800;
+        default:
+            return 0;
+    }
+}
+
+int levelForTotalLines(int totalLines) {
+    return 1 + (std::max(0, totalLines) / 10);
+}
+
+struct TSpinResult {
+    bool isTSpin = false;
+    bool isMini = false;
+};
+
+bool isOccupiedOrOutOfBounds(const Board& board, int x, int y) {
+    return !board.isInside(x, y) || !board.isEmpty(x, y);
+}
+
+TSpinResult classifyTSpin(const Board& board, const Piece& piece, bool lastActionWasRotation,
+                          bool usedFifthKick) {
+    if (piece.type != PieceType::T || !lastActionWasRotation) {
+        return {};
+    }
+
+    const int pivotX = piece.origin.x + 1;
+    const int pivotY = piece.origin.y + 1;
+    const bool topLeft = isOccupiedOrOutOfBounds(board, pivotX - 1, pivotY - 1);
+    const bool topRight = isOccupiedOrOutOfBounds(board, pivotX + 1, pivotY - 1);
+    const bool bottomLeft = isOccupiedOrOutOfBounds(board, pivotX - 1, pivotY + 1);
+    const bool bottomRight = isOccupiedOrOutOfBounds(board, pivotX + 1, pivotY + 1);
+
+    const int occupiedCorners = static_cast<int>(topLeft) + static_cast<int>(topRight) +
+                                static_cast<int>(bottomLeft) + static_cast<int>(bottomRight);
+    if (occupiedCorners < 3) {
+        return {};
+    }
+
+    bool frontLeft = false;
+    bool frontRight = false;
+    switch (piece.rotation) {
+        case Rotation::Spawn:
+            frontLeft = topLeft;
+            frontRight = topRight;
+            break;
+        case Rotation::Right:
+            frontLeft = topRight;
+            frontRight = bottomRight;
+            break;
+        case Rotation::Reverse:
+            frontLeft = bottomRight;
+            frontRight = bottomLeft;
+            break;
+        case Rotation::Left:
+            frontLeft = bottomLeft;
+            frontRight = topLeft;
+            break;
+    }
+
+    const bool full = (frontLeft && frontRight) || usedFifthKick;
+    return TSpinResult{true, !full};
+}
+
+int tSpinBaseScore(int linesCleared, bool mini) {
+    if (mini) {
+        switch (linesCleared) {
+            case 0: return 100;
+            case 1: return 200;
+            case 2: return 400;
+            default: return 0;
+        }
+    }
+    switch (linesCleared) {
+        case 0: return 400;
+        case 1: return 800;
+        case 2: return 1200;
+        case 3: return 1600;
+        default: return 0;
+    }
+}
+
 }  // namespace
 
 Game::Game(GameRules rules, std::uint32_t seed) : rules_(rules), seed_(seed), queue_(seed) {
@@ -55,6 +145,11 @@ void Game::resetRun() {
     horizontalHeldDirection_ = 0;
     lockDelayElapsedSeconds_ = 0.0;
     lockResetsUsed_ = 0;
+    lastActionWasRotation_ = false;
+    lastRotationUsedFifthKick_ = false;
+    comboIndex_ = -1;
+    backToBackActive_ = false;
+    elapsedSeconds_ = 0.0;
 }
 
 /**
@@ -72,6 +167,8 @@ bool Game::spawnPieceType(PieceType type) {
     softDropAccumulatorSeconds_ = 0.0;
     lockDelayElapsedSeconds_ = 0.0;
     lockResetsUsed_ = 0;
+    lastActionWasRotation_ = false;
+    lastRotationUsedFifthKick_ = false;
     return true;
 }
 
@@ -141,6 +238,8 @@ bool Game::tryMoveDown(bool fromSoftDrop) {
         return false;
     }
     activePiece_ = candidate;
+    lastActionWasRotation_ = false;
+    lastRotationUsedFifthKick_ = false;
     if (fromSoftDrop) {
         ++stats_.score;
     }
@@ -156,6 +255,8 @@ bool Game::isGrounded() const {
 }
 
 void Game::onSuccessfulHorizontalMove(bool wasGrounded) {
+    lastActionWasRotation_ = false;
+    lastRotationUsedFifthKick_ = false;
     if ((wasGrounded || isGrounded()) && lockResetsUsed_ < rules_.lockResetLimit) {
         lockDelayElapsedSeconds_ = 0.0;
         ++lockResetsUsed_;
@@ -241,11 +342,17 @@ void Game::applyHorizontalMovement(double deltaSeconds, const InputFrame& input)
 void Game::applyRotation(const InputFrame& input) {
     const bool wasGrounded = isGrounded();
     if (input.rotateCwPressed) {
-        if (tryRotateCw(board_, activePiece_)) {
+        const RotationResult result = tryRotateCwDetailed(board_, activePiece_);
+        if (result.success) {
+            lastActionWasRotation_ = true;
+            lastRotationUsedFifthKick_ = result.usedFifthKick;
             onSuccessfulRotation(wasGrounded);
         }
     } else if (input.rotateCcwPressed) {
-        if (tryRotateCcw(board_, activePiece_)) {
+        const RotationResult result = tryRotateCcwDetailed(board_, activePiece_);
+        if (result.success) {
+            lastActionWasRotation_ = true;
+            lastRotationUsedFifthKick_ = result.usedFifthKick;
             onSuccessfulRotation(wasGrounded);
         }
     }
@@ -299,8 +406,50 @@ void Game::hardDrop() {
  * Locks the active piece, clears full rows, checks top-out, and spawns the next piece.
  */
 void Game::lockActivePiece() {
+    const TSpinResult tSpin = classifyTSpin(board_, activePiece_, lastActionWasRotation_,
+                                            lastRotationUsedFifthKick_);
+
     board_.lock(activePiece_);
-    stats_.lines += board_.clearFullRows();
+
+    const int cleared = board_.clearFullRows();
+    const int levelBeforeClear = stats_.level;
+
+    int baseScore = tSpin.isTSpin ? tSpinBaseScore(cleared, tSpin.isMini)
+                                  : lineClearBaseScore(cleared);
+    const bool difficult = (cleared == 4) || (tSpin.isTSpin && !tSpin.isMini && cleared > 0);
+    if (difficult && backToBackActive_) {
+        baseScore = (baseScore * 3) / 2;
+    }
+
+    stats_.score += baseScore * levelBeforeClear;
+
+    if (cleared > 0) {
+        ++comboIndex_;
+        if (comboIndex_ > 0) {
+            stats_.score += 50 * comboIndex_ * levelBeforeClear;
+        }
+    } else {
+        comboIndex_ = -1;
+    }
+
+    if (difficult) {
+        backToBackActive_ = true;
+    } else if (cleared > 0) {
+        // A normal clear (including mini T-spin line clears) breaks B2B; zero-line locks do not.
+        backToBackActive_ = false;
+    }
+
+    stats_.lines += cleared;
+    stats_.level = levelForTotalLines(stats_.lines);
+
+    lastActionWasRotation_ = false;
+    lastRotationUsedFifthKick_ = false;
+
+    if (mode_ == GameMode::Sprint && stats_.lines >= kSprintLineGoal) {
+        state_ = GameState::Completed;
+        return;
+    }
+
     if (board_.hasOccupiedCellInHiddenRows()) {
         state_ = GameState::GameOver;
         return;
@@ -317,6 +466,13 @@ void Game::lockActivePiece() {
 double Game::gravityIntervalSeconds(int level) {
     const std::size_t index = static_cast<std::size_t>(std::max(level, 1) - 1);
     return kGravityIntervalsSeconds[std::min(index, kGravityIntervalsSeconds.size() - 1)];
+}
+
+int Game::displayLines() const {
+    if (mode_ == GameMode::Sprint) {
+        return std::min(stats_.lines, kSprintLineGoal);
+    }
+    return stats_.lines;
 }
 
 /**
@@ -340,6 +496,7 @@ void Game::update(double fixedDeltaSeconds, const InputFrame& input) {
         return;
     }
     const double delta = cappedDeltaSeconds(fixedDeltaSeconds);
+    elapsedSeconds_ += delta;
 
     // A hard drop resolves the whole lock flow, so other inputs this tick are ignored.
     if (input.hardDropPressed) {

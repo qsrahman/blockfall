@@ -157,31 +157,25 @@ const KickTests& kickTests(PieceType type, Rotation from, bool clockwise) {
     return table[rotationIndex(from)];
 }
 
-/**
- * Attempts to rotate a piece with wall kicks.
- * @param board The game board.
- * @param piece The piece to rotate.
- * @param target The target rotation.
- * @param clockwise True if rotating clockwise, false if counter-clockwise.
- * @return True if the rotation was successful, false otherwise.
- */
-bool rotateWithKicks(const Board& board, Piece& piece, Rotation target, bool clockwise) {
+RotationResult rotateWithKicks(const Board& board, Piece& piece, Rotation target, bool clockwise) {
     if (piece.type == PieceType::O) {
         // O is visually invariant across rotations, so no placement can change.
         piece.rotation = target;
-        return true;
+        return RotationResult{true, false};
     }
 
-    for (const Kick& kick : kickTests(piece.type, piece.rotation, clockwise)) {
+    const KickTests& tests = kickTests(piece.type, piece.rotation, clockwise);
+    for (std::size_t i = 0; i < tests.size(); ++i) {
+        const Kick& kick = tests[i];
         // SRS tables use +Y up; the board uses +Y down.
         const Position candidate{ piece.origin.x + kick.dx, piece.origin.y - kick.dyUp };
         if (canPlace(board, piece.type, target, candidate.x, candidate.y)) {
             piece.rotation = target;
             piece.origin = candidate;
-            return true;
+            return RotationResult{true, i == 4};
         }
     }
-    return false;
+    return RotationResult{false, false};
 }
 
 }  // namespace
@@ -290,24 +284,20 @@ Rotation rotateCcw(Rotation rotation) {
     return static_cast<Rotation>((static_cast<std::uint8_t>(rotation) + 3) % 4);
 }
 
-/**
- * Attempts to rotate a piece clockwise on the board.
- * @param board The game board.
- * @param piece The piece to rotate.
- * @return True if the rotation was successful, false otherwise.
- */
-bool tryRotateCw(const Board& board, Piece& piece) {
+RotationResult tryRotateCwDetailed(const Board& board, Piece& piece) {
     return rotateWithKicks(board, piece, rotateCw(piece.rotation), true);
 }
 
-/**
- * Attempts to rotate a piece counter-clockwise on the board.
- * @param board The game board.
- * @param piece The piece to rotate.
- * @return True if the rotation was successful, false otherwise.
- */
-bool tryRotateCcw(const Board& board, Piece& piece) {
+RotationResult tryRotateCcwDetailed(const Board& board, Piece& piece) {
     return rotateWithKicks(board, piece, rotateCcw(piece.rotation), false);
+}
+
+bool tryRotateCw(const Board& board, Piece& piece) {
+    return tryRotateCwDetailed(board, piece).success;
+}
+
+bool tryRotateCcw(const Board& board, Piece& piece) {
+    return tryRotateCcwDetailed(board, piece).success;
 }
 
 /**

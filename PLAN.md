@@ -1,7 +1,7 @@
 # Blockfall — Implementation Plan
 
 ## Status
-- **State:** Phases 1-3.4 and 5.1 complete; Phase 4 scoring/leveling/modes next
+- **State:** Phases 1-4.3 and 5.1 complete; Phase 5 menus/audio/persistence next
 - **Target:** macOS-first initial implementation (code kept cross-platform per specs)
 - **Source of truth:** [`SPECS.md`](SPECS.md) and [`UI_UX.md`](UI_UX.md)
 
@@ -185,13 +185,13 @@ Verification:
 **Goal:** rules-complete Marathon and Sprint.
 
 Slices:
-- [ ] **4.1 Scoring + leveling basics**
+- [x] **4.1 Scoring + leveling basics**
   - Line-clear scores, level progression, soft/hard drop points, score multiplier uses pre-clear level.
   - Tests: score/level table cases.
-- [ ] **4.2 Combo/B2B/T-spin**
+- [x] **4.2 Combo/B2B/T-spin**
   - T-spin mini/full classification (pre-lock board), combo, back-to-back rules.
   - Tests: T-spin cases (including 5th-kick promotion), combo/B2B sequences.
-- [ ] **4.3 Marathon + Sprint state machine**
+- [x] **4.3 Marathon + Sprint state machine**
   - Mode start/end flows, Sprint timer, 40-line completion (cap display, award full clear score), fail on top-out.
   - Pause/resume/restart transitions (freeze timers).
   - Tests: mode transitions, Sprint completion ordering, pause freeze.

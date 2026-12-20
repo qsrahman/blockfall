@@ -175,12 +175,24 @@ void drawHud(const Game& game) {
     drawText(line, 700, 410, 18, kText);
     std::snprintf(line, sizeof(line), "LEVEL %d", stats.level);
     drawText(line, 700, 452, 18, kText);
-    std::snprintf(line, sizeof(line), "LINES %d", stats.lines);
+    if (game.mode() == GameMode::Sprint) {
+        std::snprintf(line, sizeof(line), "LINES %d/40", game.displayLines());
+    } else {
+        std::snprintf(line, sizeof(line), "LINES %d", stats.lines);
+    }
     drawText(line, 700, 494, 18, kText);
+    if (game.mode() == GameMode::Sprint) {
+        const int totalTenths = static_cast<int>(game.elapsedSeconds() * 10.0);
+        const int minutes = totalTenths / 600;
+        const int seconds = (totalTenths / 10) % 60;
+        const int tenths = totalTenths % 10;
+        std::snprintf(line, sizeof(line), "TIME %02d:%02d.%d", minutes, seconds, tenths);
+        drawText(line, 700, 536, 18, kText);
+    }
 
     if (game.state() == GameState::Paused) {
         drawText("P / ESC RESUME", 40, 676, 16, kMutedText);
-    } else if (game.state() == GameState::GameOver) {
+    } else if (game.state() == GameState::GameOver || game.state() == GameState::Completed) {
         drawText("R RESTART", 40, 676, 16, kMutedText);
     } else {
         drawText("P / ESC PAUSE", 40, 676, 16, kMutedText);
@@ -199,6 +211,13 @@ void drawOverlay(const Game& game) {
         DrawRectangle(kBoardX, kBoardY, kCellSize * kBoardWidth, kCellSize * kVisibleRows,
                       Fade(kBackground, 0.82f));
         drawText("GAME OVER", 374, 350, 32, kDanger);
+        drawText("PRESS R TO RESTART", 360, 392, 16, kText);
+        return;
+    }
+    if (game.state() == GameState::Completed) {
+        DrawRectangle(kBoardX, kBoardY, kCellSize * kBoardWidth, kCellSize * kVisibleRows,
+                      Fade(kBackground, 0.82f));
+        drawText("COMPLETED", 378, 350, 32, kAccent);
         drawText("PRESS R TO RESTART", 360, 392, 16, kText);
     }
 }
