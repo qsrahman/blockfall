@@ -346,6 +346,7 @@ void Game::applyRotation(const InputFrame& input) {
         if (result.success) {
             lastActionWasRotation_ = true;
             lastRotationUsedFifthKick_ = result.usedFifthKick;
+            lastTickEvents_.rotated = true;
             onSuccessfulRotation(wasGrounded);
         }
     } else if (input.rotateCcwPressed) {
@@ -353,6 +354,7 @@ void Game::applyRotation(const InputFrame& input) {
         if (result.success) {
             lastActionWasRotation_ = true;
             lastRotationUsedFifthKick_ = result.usedFifthKick;
+            lastTickEvents_.rotated = true;
             onSuccessfulRotation(wasGrounded);
         }
     }
@@ -440,18 +442,27 @@ void Game::lockActivePiece() {
     }
 
     stats_.lines += cleared;
-    stats_.level = levelForTotalLines(stats_.lines);
+    const int newLevel = levelForTotalLines(stats_.lines);
+    const bool leveledUp = newLevel > stats_.level;
+    stats_.level = newLevel;
+
+    lastTickEvents_.locked = true;
+    lastTickEvents_.linesCleared = cleared;
+    lastTickEvents_.tetrisCleared = (cleared == 4);
+    lastTickEvents_.levelUp = leveledUp;
 
     lastActionWasRotation_ = false;
     lastRotationUsedFifthKick_ = false;
 
     if (mode_ == GameMode::Sprint && stats_.lines >= kSprintLineGoal) {
         state_ = GameState::Completed;
+        lastTickEvents_.sprintCompleted = true;
         return;
     }
 
     if (board_.hasOccupiedCellInHiddenRows()) {
         state_ = GameState::GameOver;
+        lastTickEvents_.gameOver = true;
         return;
     }
     holdUsed_ = false;
@@ -492,6 +503,7 @@ void Game::start(GameMode mode) {
  * @param input The current input frame.
  */
 void Game::update(double fixedDeltaSeconds, const InputFrame& input) {
+    lastTickEvents_ = {};
     if (state_ != GameState::Playing) {
         return;
     }

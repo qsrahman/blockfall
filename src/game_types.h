@@ -57,4 +57,14 @@ struct GameStats {
     bool backToBack = false;
 };
 
+struct GameTickEvents {
+    bool rotated = false;
+    bool locked = false;
+    int linesCleared = 0;
+    bool tetrisCleared = false;
+    bool levelUp = false;
+    bool gameOver = false;
+    bool sprintCompleted = false;
+};
+
 }  // namespace blockfall

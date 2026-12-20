@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "audio.h"
 #include "game.h"
 #include "input.h"
 #include "renderer.h"
@@ -82,6 +83,9 @@ int main() {
     blockfall::Game game;
     blockfall::InputMapper input;
     blockfall::UiViewState ui{};
+    blockfall::AudioManager audio;
+    audio.load();
+    audio.setEnabled(ui.soundEnabled);
 
     blockfall::InputFrame pending{};
     double previous = GetTime();
@@ -120,6 +124,7 @@ int main() {
         if (stateBefore == blockfall::GameState::MainMenu) {
             if (uiInput.toggleSound) {
                 ui.soundEnabled = !ui.soundEnabled;
+                audio.setEnabled(ui.soundEnabled);
             }
             if (blockfall::uiMainMenuMarathonHit(uiInput.mouseX, uiInput.mouseY)) {
                 ui.mainMenuIndex = 0;
@@ -162,8 +167,9 @@ int main() {
 
         if (stateBefore == blockfall::GameState::Paused) {
             if (uiInput.toggleSound && !ui.pauseRestartConfirm) {
-                // M toggles sound globally (also works in pause per footer/common sense)
+                // M toggles sound globally.
                 ui.soundEnabled = !ui.soundEnabled;
+                audio.setEnabled(ui.soundEnabled);
             }
             if (!ui.pauseRestartConfirm) {
                 if (uiInput.up) ui.pauseIndex = (ui.pauseIndex + 3) % 4;
@@ -191,6 +197,7 @@ int main() {
                             break;
                         case 2:  // Sound
                             ui.soundEnabled = !ui.soundEnabled;
+                            audio.setEnabled(ui.soundEnabled);
                             break;
                         case 3:  // Main menu
                             game = blockfall::Game{};
@@ -241,7 +248,7 @@ int main() {
 
         if (stateBefore == blockfall::GameState::GameOver ||
             stateBefore == blockfall::GameState::Completed) {
-            if (uiInput.toggleSound) ui.soundEnabled = !ui.soundEnabled;
+            if (uiInput.toggleSound) { ui.soundEnabled = !ui.soundEnabled; audio.setEnabled(ui.soundEnabled); }
             if (uiInput.up || uiInput.down) ui.resultIndex = 1 - ui.resultIndex;
             if (uiInput.mouseClicked) {
                 if (blockfall::uiResultItemHit(0, uiInput.mouseX, uiInput.mouseY)) {
@@ -279,6 +286,7 @@ int main() {
 
         if (uiInput.toggleSound) {
             ui.soundEnabled = !ui.soundEnabled;
+            audio.setEnabled(ui.soundEnabled);
         }
         if (pending.pausePressed) {
             pending.pausePressed = false;
@@ -298,6 +306,18 @@ int main() {
         accumulator += frameDelta;
         while (accumulator >= blockfall::kFixedStepSeconds) {
             game.update(blockfall::kFixedStepSeconds, pending);
+            const blockfall::GameTickEvents& ev = game.lastTickEvents();
+            if (ev.rotated) audio.playRotate();
+            if (ev.locked) audio.playLock();
+            if (ev.tetrisCleared) {
+                audio.playTetrisClear();
+            } else if (ev.linesCleared > 0) {
+                audio.playLineClear();
+            }
+            if (ev.levelUp) audio.playLevelUp();
+            if (ev.sprintCompleted) audio.playSprintComplete();
+            if (ev.gameOver) audio.playGameOver();
+
             blockfall::clearPressedEdges(pending);
             accumulator -= blockfall::kFixedStepSeconds;
             if (game.state() != blockfall::GameState::Playing) {
@@ -310,6 +330,7 @@ int main() {
         blockfall::drawFrame(game, ui);
     }
 
+    audio.unload();
     blockfall::unloadRenderer();
     CloseWindow();
     return 0;

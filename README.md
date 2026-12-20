@@ -2,7 +2,7 @@
 
 Blockfall is a small, polished, single-player falling-block puzzle game (Tetris-style) for desktop.
 
-**Status:** early development (Phases 1-4.3 and 5.1-5.3 are complete; audio and persistence remain). See [`PLAN.md`](PLAN.md) for the incremental build plan.
+**Status:** early development (Phases 1-4.3 and 5.1-5.4 are complete; persistence/polish remain). See [`PLAN.md`](PLAN.md) for the incremental build plan.
 
 ## Specs
 - Gameplay/architecture: [`SPECS.md`](SPECS.md)

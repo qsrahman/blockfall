@@ -1,0 +1,28 @@
+#pragma once
+
+namespace blockfall {
+
+class AudioManager {
+public:
+    void load();
+    void unload();
+
+    void setEnabled(bool enabled);
+    bool enabled() const { return enabled_; }
+
+    void playRotate();
+    void playLock();
+    void playLineClear();
+    void playTetrisClear();
+    void playLevelUp();
+    void playGameOver();
+    void playSprintComplete();
+
+private:
+    struct SoundSlot;
+
+    bool enabled_ = true;
+    bool ready_ = false;
+};
+
+}  // namespace blockfall

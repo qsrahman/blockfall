@@ -33,6 +33,7 @@ public:
     bool holdAvailable() const { return !holdUsed_; }
     double elapsedSeconds() const { return elapsedSeconds_; }
     int displayLines() const;
+    const GameTickEvents& lastTickEvents() const { return lastTickEvents_; }
 
 private:
     friend class GameTestAccess;
@@ -77,6 +78,7 @@ private:
     std::optional<PieceType> heldType_{};
     bool holdUsed_ = false;
     GameStats stats_{};
+    GameTickEvents lastTickEvents_{};
 };
 
 }  // namespace blockfall

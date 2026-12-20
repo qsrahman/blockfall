@@ -1,7 +1,7 @@
 # Blockfall — Implementation Plan
 
 ## Status
-- **State:** Phases 1-4.3 and 5.1-5.3 complete; Phase 5.4 audio and 5.5 persistence next
+- **State:** Phases 1-4.3 and 5.1-5.4 complete; Phase 5.5 persistence/polish next
 - **Target:** macOS-first initial implementation (code kept cross-platform per specs)
 - **Source of truth:** [`SPECS.md`](SPECS.md) and [`UI_UX.md`](UI_UX.md)
 

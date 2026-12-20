@@ -38,6 +38,8 @@ add_executable(blockfall
   src/main.cpp
   src/input.cpp
   src/input.h
+  src/audio.cpp
+  src/audio.h
   src/renderer.cpp
   src/renderer.h
 )
