@@ -181,6 +181,6 @@ int run_piece_tests() {
     test_can_place_rejects_bounds_and_occupied();
 
     std::cout << "piece_tests: " << (counts().run - counts().failed) << "/" << counts().run
-              << " passed\n";
+              << " assertions passed\n";
     return counts().failed;
 }

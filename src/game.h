@@ -25,6 +25,7 @@ public:
     GameMode mode() const { return mode_; }
     const Board& board() const { return board_; }
     const Piece& activePiece() const { return activePiece_; }
+    Piece ghostPiece() const;
     const GameStats& stats() const { return stats_; }
     const PieceQueue& queue() const { return queue_; }
     const GameRules& rules() const { return rules_; }

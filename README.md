@@ -2,7 +2,7 @@
 
 Blockfall is a small, polished, single-player falling-block puzzle game (Tetris-style) for desktop.
 
-**Status:** early development (Phase 3 mechanics in progress; SRS rotation and Hold are implemented, with ghost piece, lock delay, and UI polish still to come). See [`PLAN.md`](PLAN.md) for the incremental build plan.
+**Status:** early development (Phases 1-3.3 plus the 960x720 viewport foundation are complete; DAS/lock delay, scoring/modes, menus, audio, and persistence remain). See [`PLAN.md`](PLAN.md) for the incremental build plan.
 
 ## Specs
 - Gameplay/architecture: [`SPECS.md`](SPECS.md)
@@ -42,8 +42,8 @@ Notes:
 ## Current app (minimal playable prototype)
 - The app starts a Marathon run immediately on launch.
 - Controls: `←`/`A` and `→`/`D` move, `↓`/`S` soft-drops, `Space` hard-drops, `↑`/`X` rotates clockwise, `Z` rotates counter-clockwise, `C`/`Left Shift` holds, `P`/`Esc` pauses, and `R` restarts after top-out.
-- Soft drop replaces gravity while held; pieces lock when they land (the 500 ms lock delay is still deferred). Renderer only draws the visible 20 rows, so newly spawned pieces are hidden until they descend.
-- Rendering is intentionally basic; the full menu/HUD layout and letterboxing arrive in Phase 5.
+- Soft drop replaces gravity while held; pieces lock when they land (the 500 ms lock delay is still deferred). A translucent ghost shows the landing position; hidden spawn rows are still not drawn.
+- The window is resizable: gameplay renders into a fixed 960x720 viewport and is centered with 4:3 letterboxing. HUD includes Hold, a vertical five-piece Next preview, and stats. Menus, audio, and persistence remain later work.
 
 ## Reference
 - A local tutorial project (`/Users/qsami/Projects/raylib/tetris-game-with-raylib`) was reviewed for inspiration only. Its README claims MIT but no `LICENSE` file is present there, so Blockfall does not copy its code/assets; relevant ideas are reimplemented to match `SPECS.md`/`UI_UX.md`.

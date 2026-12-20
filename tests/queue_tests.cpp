@@ -53,14 +53,6 @@ void test_every_bag_contains_each_piece_once() {
     }
 }
 
-void test_preview_starts_with_next_piece() {
-    PieceQueue queue(2024);
-    for (int i = 0; i < 100; ++i) {
-        const auto previews = queue.preview();
-        BF_TEST_EQ(queue.takeNext(), previews[0]);
-    }
-}
-
 void test_preview_stays_full_and_matches_future_pieces() {
     PieceQueue queue(42);
     for (int round = 0; round < 40; ++round) {
@@ -92,10 +84,9 @@ int run_queue_tests() {
 
     test_fixed_seed_is_repeatable();
     test_every_bag_contains_each_piece_once();
-    test_preview_starts_with_next_piece();
     test_preview_stays_full_and_matches_future_pieces();
 
     std::cout << "queue_tests: " << (counts().run - counts().failed) << "/" << counts().run
-              << " passed\n";
+              << " assertions passed\n";
     return counts().failed;
 }

@@ -236,6 +236,6 @@ int run_srs_tests() {
     test_all_kick_candidates();
 
     std::cout << "srs_tests: " << (counts().run - counts().failed) << "/" << counts().run
-              << " passed\n";
+              << " assertions passed\n";
     return counts().failed;
 }

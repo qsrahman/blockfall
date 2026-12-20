@@ -31,6 +31,7 @@ int main() {
     constexpr int kScreenWidth = 960;
     constexpr int kScreenHeight = 720;
 
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(kScreenWidth, kScreenHeight, "Blockfall");
     SetWindowMinSize(800, 600);
     SetExitKey(0);  // Escape pauses instead of closing the window.
@@ -80,9 +81,7 @@ int main() {
             accumulator -= blockfall::kFixedStepSeconds;
         }
 
-        BeginDrawing();
         blockfall::drawGame(game);
-        EndDrawing();
     }
 
     blockfall::unloadRenderer();

@@ -10,6 +10,9 @@
 namespace blockfall {
 namespace {
 
+constexpr int kVirtualWidth = 960;
+constexpr int kVirtualHeight = 720;
+
 constexpr int kCellSize = 28;
 constexpr int kBoardX = 340;
 constexpr int kBoardY = 88;
@@ -39,6 +42,7 @@ constexpr std::array<Color, 7> kPieceColors = { {
 
 Font gFont{};
 bool gFontLoaded = false;
+RenderTexture2D gVirtualTarget{};
 
 Color colorForType(PieceType type) {
     return kPieceColors[static_cast<std::size_t>(type)];
@@ -49,26 +53,6 @@ Color colorForCell(Board::Cell cell) {
         return kGrid;
     }
     return colorForType(static_cast<PieceType>(cell - 1));
-}
-
-const char* pieceLetter(PieceType type) {
-    switch (type) {
-        case PieceType::I:
-            return "I";
-        case PieceType::O:
-            return "O";
-        case PieceType::T:
-            return "T";
-        case PieceType::J:
-            return "J";
-        case PieceType::L:
-            return "L";
-        case PieceType::S:
-            return "S";
-        case PieceType::Z:
-            return "Z";
-    }
-    return "?";
 }
 
 void drawText(const char* text, int x, int y, int fontSize, Color color) {
@@ -112,6 +96,16 @@ void drawPiecePreview(PieceType type, int centerX, int centerY, int cellSize, Co
     }
 }
 
+void drawBoardPiece(const Piece& piece, Color color) {
+    for (const Position& cell : boardCells(piece)) {
+        if (cell.y < kHiddenRows || cell.y >= Board::height()) {
+            continue;
+        }
+        drawCell(kBoardX + cell.x * kCellSize, kBoardY + (cell.y - kHiddenRows) * kCellSize,
+                 color);
+    }
+}
+
 void drawBoard(const Game& game) {
     DrawRectangleLinesEx(Rectangle{332, 78, 296, 580}, 2, kBorder);
     DrawRectangle(kBoardX, kBoardY, kCellSize * kBoardWidth, kCellSize * kVisibleRows, kPanel);
@@ -134,13 +128,8 @@ void drawBoard(const Game& game) {
     }
 
     const Piece& active = game.activePiece();
-    for (const Position& cell : boardCells(active)) {
-        if (cell.y < kHiddenRows || cell.y >= Board::height()) {
-            continue;
-        }
-        drawCell(kBoardX + cell.x * kCellSize, kBoardY + (cell.y - kHiddenRows) * kCellSize,
-                 colorForType(active.type));
-    }
+    drawBoardPiece(game.ghostPiece(), Fade(colorForType(active.type), 0.28f));
+    drawBoardPiece(active, colorForType(active.type));
 }
 
 void drawHud(const Game& game) {
@@ -172,12 +161,12 @@ void drawHud(const Game& game) {
 
     DrawRectangleLinesEx(Rectangle{684, 112, 164, 258}, 2, kBorder);
     drawText("NEXT", 700, 124, 18, kMutedText);
-    char next[8] = {};
     const auto preview = game.queue().preview();
     for (std::size_t i = 0; i < preview.size(); ++i) {
-        next[i] = pieceLetter(preview[i])[0];
+        const Color previewColor = i == 0 ? colorForType(preview[i])
+                                          : Fade(colorForType(preview[i]), 0.82f);
+        drawPiecePreview(preview[i], 766, 174 + static_cast<int>(i) * 38, 14, previewColor);
     }
-    drawText(next, 700, 164, 24, kText);
 
     DrawRectangleLinesEx(Rectangle{684, 390, 164, 200}, 2, kBorder);
     const GameStats& stats = game.stats();
@@ -214,24 +203,53 @@ void drawOverlay(const Game& game) {
     }
 }
 
-}  // namespace
-
-void loadRenderer() {
-    gFont = LoadFont("assets/fonts/KenneyPixel.ttf");
-    gFontLoaded = gFont.texture.id != 0;
-}
-
-void drawGame(const Game& game) {
+void drawScene(const Game& game) {
     ClearBackground(kBackground);
     drawBoard(game);
     drawHud(game);
     drawOverlay(game);
 }
 
+}  // namespace
+
+void loadRenderer() {
+    gFont = LoadFont("assets/fonts/KenneyPixel.ttf");
+    gFontLoaded = gFont.texture.id != 0;
+    gVirtualTarget = LoadRenderTexture(kVirtualWidth, kVirtualHeight);
+}
+
+void drawGame(const Game& game) {
+    BeginTextureMode(gVirtualTarget);
+    drawScene(game);
+    EndTextureMode();
+
+    BeginDrawing();
+    ClearBackground(kBackground);
+
+    const float screenWidth = static_cast<float>(GetScreenWidth());
+    const float screenHeight = static_cast<float>(GetScreenHeight());
+    const float scale = std::min(screenWidth / static_cast<float>(kVirtualWidth),
+                                 screenHeight / static_cast<float>(kVirtualHeight));
+    const float viewportWidth = static_cast<float>(kVirtualWidth) * scale;
+    const float viewportHeight = static_cast<float>(kVirtualHeight) * scale;
+    const float offsetX = (screenWidth - viewportWidth) * 0.5f;
+    const float offsetY = (screenHeight - viewportHeight) * 0.5f;
+
+    DrawTexturePro(gVirtualTarget.texture,
+                   Rectangle{0.0f, 0.0f, static_cast<float>(kVirtualWidth),
+                             -static_cast<float>(kVirtualHeight)},
+                   Rectangle{offsetX, offsetY, viewportWidth, viewportHeight},
+                   Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+    EndDrawing();
+}
+
 void unloadRenderer() {
     if (gFontLoaded) {
         UnloadFont(gFont);
         gFontLoaded = false;
+    }
+    if (gVirtualTarget.texture.id != 0) {
+        UnloadRenderTexture(gVirtualTarget);
     }
 }
 

@@ -15,7 +15,7 @@ int main() {
     failed += run_game_tests();
 
     if (failed != 0) {
-        std::cerr << "blockfall_tests: FAILED (" << failed << " failure group(s))\n";
+        std::cerr << "blockfall_tests: FAILED (" << failed << " failed assertion(s))\n";
         return 1;
     }
 

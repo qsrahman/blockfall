@@ -68,6 +68,19 @@ int countOccupied(const Game& game) {
     return occupied;
 }
 
+void setPlaceableActivePiece(Game& game, const Piece& piece) {
+    GameTestAccess::setActivePiece(game, piece);
+    BF_TEST(blockfall::canPlace(game.board(), piece));
+}
+
+void fillRowExcept(Game& game, int y, int skipA, int skipB = -1) {
+    for (int x = 0; x < Board::width(); ++x) {
+        if (x != skipA && x != skipB) {
+            GameTestAccess::setBoardCell(game, x, y, blockfall::cellFor(PieceType::J));
+        }
+    }
+}
+
 void test_start_spawns_first_piece_from_queue() {
     Game game(GameRules{}, 1234u);
     game.start(GameMode::Marathon);
@@ -113,6 +126,29 @@ void test_blocked_spawn_tops_out() {
     BF_TEST_EQ(game.state(), GameState::GameOver);
 }
 
+void test_hard_drop_blocked_spawn_tops_out_without_consuming_queue() {
+    Game game(GameRules{}, 36u);
+    game.start(GameMode::Marathon);
+    const PieceType next = game.queue().preview()[0];
+    const Piece moved{game.activePiece().type, Rotation::Spawn, Position{0, 10}};
+    setPlaceableActivePiece(game, moved);
+
+    for (const Position& cell : blockfall::boardCells(next, Rotation::Spawn, 3, 0)) {
+        GameTestAccess::setBoardCell(game, cell.x, cell.y, blockfall::cellFor(next));
+    }
+
+    InputFrame hardDrop;
+    hardDrop.hardDropPressed = true;
+    game.update(kFixedStepSeconds, hardDrop);
+
+    const auto previewAfter = game.queue().preview();
+    BF_TEST_EQ(game.state(), GameState::GameOver);
+    BF_TEST_EQ(previewAfter[0], next);
+    BF_TEST_EQ(game.activePiece().type, moved.type);
+    BF_TEST(game.activePiece().origin.y > moved.origin.y);
+    BF_TEST(countOccupied(game) >= 4);
+}
+
 void test_hold_stores_active_and_spawns_next_once() {
     Game game(GameRules{}, 31u);
     game.start(GameMode::Marathon);
@@ -142,7 +178,7 @@ void test_hold_swap_uses_spawn_orientation() {
     const PieceType activeBefore = game.activePiece().type;
     const PieceType incoming = activeBefore == PieceType::T ? PieceType::L : PieceType::T;
     GameTestAccess::setHeldType(game, incoming);
-    GameTestAccess::setActivePiece(
+    setPlaceableActivePiece(
         game, Piece{activeBefore, Rotation::Right, Position{5, 10}});
 
     InputFrame hold;
@@ -190,7 +226,7 @@ void test_blocked_hold_is_ignored_and_tops_out() {
     game.start(GameMode::Marathon);
     const PieceType activeBefore = game.activePiece().type;
     const PieceType incoming = activeBefore == PieceType::J ? PieceType::L : PieceType::J;
-    GameTestAccess::setActivePiece(
+    setPlaceableActivePiece(
         game, Piece{activeBefore, Rotation::Spawn, Position{3, 10}});
     GameTestAccess::setHeldType(game, incoming);
     for (const Position& cell : blockfall::boardCells(incoming, Rotation::Spawn, 3, 0)) {
@@ -231,7 +267,7 @@ void test_update_is_noop_when_not_playing() {
 void test_horizontal_movement_and_collision() {
     Game game(GameRules{}, 11u);
     game.start(GameMode::Marathon);
-    GameTestAccess::setActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 10}});
+    setPlaceableActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 10}});
 
     InputFrame right;
     right.moveRightPressed = true;
@@ -258,7 +294,7 @@ void test_horizontal_movement_and_collision() {
 void test_rotation_cw_and_ccw() {
     Game game(GameRules{}, 24u);
     game.start(GameMode::Marathon);
-    GameTestAccess::setActivePiece(game, Piece{PieceType::T, Rotation::Spawn, Position{3, 10}});
+    setPlaceableActivePiece(game, Piece{PieceType::T, Rotation::Spawn, Position{3, 10}});
 
     InputFrame cw;
     cw.rotateCwPressed = true;
@@ -280,7 +316,7 @@ void test_o_rotation_keeps_visible_geometry() {
     game.start(GameMode::Marathon);
     const Piece o{PieceType::O, Rotation::Spawn, Position{3, 10}};
     const auto before = blockfall::boardCells(o);
-    GameTestAccess::setActivePiece(game, o);
+    setPlaceableActivePiece(game, o);
 
     InputFrame cw;
     cw.rotateCwPressed = true;
@@ -299,7 +335,7 @@ void test_o_rotation_keeps_visible_geometry() {
 void test_rotation_wall_kick() {
     Game game(GameRules{}, 26u);
     game.start(GameMode::Marathon);
-    GameTestAccess::setActivePiece(game, Piece{PieceType::T, Rotation::Right, Position{-1, 10}});
+    setPlaceableActivePiece(game, Piece{PieceType::T, Rotation::Right, Position{-1, 10}});
 
     InputFrame ccw;
     ccw.rotateCcwPressed = true;
@@ -313,7 +349,7 @@ void test_rotation_wall_kick() {
 void test_rotation_floor_kick() {
     Game game(GameRules{}, 27u);
     game.start(GameMode::Marathon);
-    GameTestAccess::setActivePiece(game, Piece{PieceType::I, Rotation::Spawn, Position{3, 20}});
+    setPlaceableActivePiece(game, Piece{PieceType::I, Rotation::Spawn, Position{3, 20}});
 
     InputFrame cw;
     cw.rotateCwPressed = true;
@@ -328,7 +364,7 @@ void test_rotation_floor_kick() {
 void test_blocked_rotation_is_rejected() {
     Game game(GameRules{}, 28u);
     game.start(GameMode::Marathon);
-    GameTestAccess::setActivePiece(game, Piece{PieceType::I, Rotation::Spawn, Position{3, 20}});
+    setPlaceableActivePiece(game, Piece{PieceType::I, Rotation::Spawn, Position{3, 20}});
     GameTestAccess::setBoardCell(game, 6, 20, 1);
 
     InputFrame cw;
@@ -343,7 +379,7 @@ void test_blocked_rotation_is_rejected() {
 void test_gravity_steps_at_level_interval() {
     Game game(GameRules{}, 12u);
     game.start(GameMode::Marathon);
-    GameTestAccess::setActivePiece(game, Piece{PieceType::I, Rotation::Spawn, Position{3, 0}});
+    setPlaceableActivePiece(game, Piece{PieceType::I, Rotation::Spawn, Position{3, 0}});
 
     // Level 1: 48 frames at 60 Hz == 96 fixed steps at 120 Hz.
     for (int i = 0; i < 96; ++i) {
@@ -362,7 +398,7 @@ void test_gravity_interval_changes_with_level() {
     Game game(GameRules{}, 13u);
     game.start(GameMode::Marathon);
     GameTestAccess::setLevel(game, 2);
-    GameTestAccess::setActivePiece(game, Piece{PieceType::I, Rotation::Spawn, Position{3, 0}});
+    setPlaceableActivePiece(game, Piece{PieceType::I, Rotation::Spawn, Position{3, 0}});
 
     // Level 2: 43 frames at 60 Hz == 86 fixed steps at 120 Hz.
     for (int i = 0; i < 85; ++i) {
@@ -377,7 +413,7 @@ void test_gravity_lock_spawns_next() {
     Game game(GameRules{}, 29u);
     game.start(GameMode::Marathon);
     const PieceType expectedNext = game.queue().preview()[0];
-    GameTestAccess::setActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 19}});
+    setPlaceableActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 19}});
 
     for (int i = 0; i < 96; ++i) {
         game.update(kFixedStepSeconds, InputFrame{});
@@ -398,7 +434,7 @@ void test_soft_drop_replaces_gravity_at_fast_level() {
     Game game(GameRules{}, 30u);
     game.start(GameMode::Marathon);
     GameTestAccess::setLevel(game, 15);
-    GameTestAccess::setActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 0}});
+    setPlaceableActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 0}});
 
     InputFrame held;
     held.softDropHeld = true;
@@ -420,7 +456,7 @@ void test_soft_drop_scores_only_successful_cells() {
     Game blocked(GameRules{}, 14u);
     blocked.start(GameMode::Marathon);
     const PieceType blockedNext = blocked.queue().preview()[0];
-    GameTestAccess::setActivePiece(
+    setPlaceableActivePiece(
         blocked, Piece{PieceType::O, Rotation::Spawn, Position{3, 20}});
     InputFrame held;
     held.softDropHeld = true;
@@ -434,7 +470,7 @@ void test_soft_drop_scores_only_successful_cells() {
 
     Game moving(GameRules{}, 15u);
     moving.start(GameMode::Marathon);
-    GameTestAccess::setActivePiece(moving, Piece{PieceType::O, Rotation::Spawn, Position{3, 0}});
+    setPlaceableActivePiece(moving, Piece{PieceType::O, Rotation::Spawn, Position{3, 0}});
     moving.update(kFixedStepSeconds, held);
     moving.update(kFixedStepSeconds, held);
     BF_TEST_EQ(moving.activePiece().origin.y, 1);
@@ -449,7 +485,7 @@ void test_soft_drop_scores_only_successful_cells() {
 void test_large_frame_delta_is_capped() {
     Game game(GameRules{}, 16u);
     game.start(GameMode::Marathon);
-    GameTestAccess::setActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 0}});
+    setPlaceableActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 0}});
 
     InputFrame held;
     held.softDropHeld = true;
@@ -462,7 +498,7 @@ void test_large_frame_delta_is_capped() {
 void test_hard_drop_locks_four_cells_and_scores() {
     Game game(GameRules{}, 21u);
     game.start(GameMode::Marathon);
-    GameTestAccess::setActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 0}});
+    setPlaceableActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 0}});
     const PieceType expectedNext = game.queue().preview()[0];
 
     InputFrame input;
@@ -483,6 +519,26 @@ void test_hard_drop_locks_four_cells_and_scores() {
     BF_TEST_EQ(game.board().at(5, 21), color);
 }
 
+void test_ghost_matches_hard_drop_destination() {
+    Game game(GameRules{}, 35u);
+    game.start(GameMode::Marathon);
+    setPlaceableActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 8}});
+    const Piece activeBefore = game.activePiece();
+    const Piece ghost = game.ghostPiece();
+
+    BF_TEST_EQ(ghost.type, activeBefore.type);
+    BF_TEST_EQ(ghost.rotation, activeBefore.rotation);
+    BF_TEST_EQ(ghost.origin.x, activeBefore.origin.x);
+    BF_TEST_EQ(ghost.origin.y, 20);
+    BF_TEST_EQ(game.activePiece().origin.y, activeBefore.origin.y);
+    BF_TEST_EQ(game.activePiece().origin.x, activeBefore.origin.x);
+
+    GameTestAccess::setBoardCell(game, 4, 18, blockfall::cellFor(PieceType::J));
+    const Piece blockedGhost = game.ghostPiece();
+    BF_TEST_EQ(blockedGhost.origin.y, 16);
+    BF_TEST_EQ(game.activePiece().origin.y, activeBefore.origin.y);
+}
+
 void test_line_clear_spawns_next() {
     Game game(GameRules{}, 22u);
     game.start(GameMode::Marathon);
@@ -495,7 +551,7 @@ void test_line_clear_spawns_next() {
     }
     GameTestAccess::setBoardCell(game, 4, 11, 1);
     GameTestAccess::setBoardCell(game, 5, 11, 1);
-    GameTestAccess::setActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 9}});
+    setPlaceableActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 9}});
 
     InputFrame input;
     input.hardDropPressed = true;
@@ -511,12 +567,43 @@ void test_line_clear_spawns_next() {
 void test_hidden_row_lock_tops_out() {
     Game game(GameRules{}, 23u);
     game.start(GameMode::Marathon);
-    GameTestAccess::setActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 0}});
+    setPlaceableActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 0}});
 
     GameTestAccess::lockActivePiece(game);
 
     BF_TEST_EQ(game.state(), GameState::GameOver);
     BF_TEST_EQ(game.board().isEmpty(4, 0), false);
+}
+
+void test_full_hidden_row_is_cleared_before_top_out() {
+    Game game(GameRules{}, 37u);
+    game.start(GameMode::Marathon);
+    const PieceType expectedNext = game.queue().preview()[0];
+
+    fillRowExcept(game, 1, 5);
+    fillRowExcept(game, 2, 5);
+    setPlaceableActivePiece(game, Piece{PieceType::I, Rotation::Right, Position{3, 0}});
+    GameTestAccess::lockActivePiece(game);
+
+    BF_TEST_EQ(game.state(), GameState::Playing);
+    BF_TEST_EQ(game.stats().lines, 2);
+    BF_TEST_EQ(game.board().isEmpty(0, 1), true);
+    BF_TEST_EQ(game.board().isEmpty(5, 1), true);
+    BF_TEST_EQ(game.activePiece().type, expectedNext);
+}
+
+void test_hidden_occupancy_after_clear_tops_out() {
+    Game game(GameRules{}, 38u);
+    game.start(GameMode::Marathon);
+
+    fillRowExcept(game, 1, 5, 9);
+    fillRowExcept(game, 2, 5);
+    setPlaceableActivePiece(game, Piece{PieceType::I, Rotation::Right, Position{3, 0}});
+    GameTestAccess::lockActivePiece(game);
+
+    BF_TEST_EQ(game.state(), GameState::GameOver);
+    BF_TEST_EQ(game.stats().lines, 1);
+    BF_TEST_EQ(game.board().isEmpty(5, 1), false);
 }
 
 }  // namespace
@@ -527,6 +614,7 @@ int run_game_tests() {
     test_start_spawns_first_piece_from_queue();
     test_start_resets_stats_and_board();
     test_blocked_spawn_tops_out();
+    test_hard_drop_blocked_spawn_tops_out_without_consuming_queue();
     test_hold_stores_active_and_spawns_next_once();
     test_hold_swap_uses_spawn_orientation();
     test_hold_resets_after_lock();
@@ -545,10 +633,13 @@ int run_game_tests() {
     test_soft_drop_scores_only_successful_cells();
     test_large_frame_delta_is_capped();
     test_hard_drop_locks_four_cells_and_scores();
+    test_ghost_matches_hard_drop_destination();
     test_line_clear_spawns_next();
     test_hidden_row_lock_tops_out();
+    test_full_hidden_row_is_cleared_before_top_out();
+    test_hidden_occupancy_after_clear_tops_out();
 
     std::cout << "game_tests: " << (counts().run - counts().failed) << "/" << counts().run
-              << " passed\n";
+              << " assertions passed\n";
     return counts().failed;
 }

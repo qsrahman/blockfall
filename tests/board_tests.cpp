@@ -107,59 +107,33 @@ void test_lock_writes_four_cells() {
     BF_TEST(board.at(5, 1) == blockfall::cellFor(blockfall::PieceType::T));
 }
 
-void test_single_line_clear() {
-    Board board;
-    fillRow(board, 21, 2);
-    board.set(0, 20, 7);  // marker above cleared row
+void test_line_clear_counts() {
+    struct Case {
+        int lines;
+        int markerX;
+        Board::Cell marker;
+    };
+    const Case cases[] = {
+        {1, 0, 7},
+        {2, 3, 9},
+        {3, 5, 8},
+        {4, 1, 6},
+    };
 
-    const int cleared = board.clearFullRows();
-    BF_TEST_EQ(cleared, 1);
-    BF_TEST(board.at(0, 21) == 7);  // marker fell one row
-    BF_TEST(countOccupiedInRow(board, 20) == 0);
-    BF_TEST(countOccupiedInRow(board, 0) == 0);
-}
+    for (const Case& c : cases) {
+        Board board;
+        for (int i = 0; i < c.lines; ++i) {
+            fillRow(board, 21 - i, static_cast<Board::Cell>(i + 1));
+        }
+        const int markerY = 21 - c.lines;
+        board.set(c.markerX, markerY, c.marker);
 
-void test_double_line_clear() {
-    Board board;
-    fillRow(board, 21, 1);
-    fillRow(board, 20, 2);
-    board.set(3, 19, 9);
-
-    const int cleared = board.clearFullRows();
-    BF_TEST(cleared == 2);
-    BF_TEST(board.at(3, 21) == 9);
-    BF_TEST(countOccupiedInRow(board, 20) == 0);
-    BF_TEST(countOccupiedInRow(board, 19) == 0);
-}
-
-void test_triple_line_clear() {
-    Board board;
-    fillRow(board, 21, 1);
-    fillRow(board, 20, 2);
-    fillRow(board, 19, 3);
-    board.set(5, 18, 8);
-
-    const int cleared = board.clearFullRows();
-    BF_TEST(cleared == 3);
-    BF_TEST(board.at(5, 21) == 8);
-    BF_TEST(countOccupiedInRow(board, 20) == 0);
-    BF_TEST(countOccupiedInRow(board, 19) == 0);
-    BF_TEST(countOccupiedInRow(board, 18) == 0);
-}
-
-void test_tetris_line_clear() {
-    Board board;
-    fillRow(board, 21, 1);
-    fillRow(board, 20, 2);
-    fillRow(board, 19, 3);
-    fillRow(board, 18, 4);
-    board.set(1, 17, 6);
-
-    const int cleared = board.clearFullRows();
-    BF_TEST(cleared == 4);
-    BF_TEST(board.at(1, 21) == 6);
-    for (int y = 17; y <= 20; ++y) {
-        BF_TEST(countOccupiedInRow(board, y) == 0);
+        BF_TEST_EQ(board.clearFullRows(), c.lines);
+        BF_TEST_EQ(board.at(c.markerX, 21), c.marker);
+        for (int y = markerY; y <= 20; ++y) {
+            BF_TEST_EQ(countOccupiedInRow(board, y), 0);
+        }
+        BF_TEST_EQ(countOccupiedInRow(board, 0), 0);
     }
 }
 
@@ -236,16 +210,13 @@ int run_board_tests() {
     test_bounds();
     test_set_and_read();
     test_lock_writes_four_cells();
-    test_single_line_clear();
-    test_double_line_clear();
-    test_triple_line_clear();
-    test_tetris_line_clear();
+    test_line_clear_counts();
     test_multi_row_compaction_non_contiguous();
     test_clear_full_rows_preserves_hidden_rows();
     test_top_rows_become_empty_after_clear();
     test_hidden_row_occupancy();
 
     std::cout << "board_tests: " << (counts().run - counts().failed) << "/" << counts().run
-              << " passed\n";
+              << " assertions passed\n";
     return counts().failed;
 }

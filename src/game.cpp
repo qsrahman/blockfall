@@ -166,23 +166,30 @@ bool Game::advanceDown(bool fromSoftDrop) {
  * @return The hard-drop distance in cells.
  */
 int Game::dropDistance() const {
-    Piece candidate = activePiece_;
     int distance = 0;
-    while (canPlace(board_, Piece{candidate.type, candidate.rotation,
-                                  Position{candidate.origin.x, candidate.origin.y + 1}})) {
-        ++candidate.origin.y;
+    while (canPlace(board_, activePiece_.type, activePiece_.rotation, activePiece_.origin.x,
+                    activePiece_.origin.y + distance + 1)) {
         ++distance;
     }
     return distance;
 }
 
 /**
+ * Returns the active piece projected to its lowest legal landing position.
+ */
+Piece Game::ghostPiece() const {
+    Piece ghost = activePiece_;
+    ghost.origin.y += dropDistance();
+    return ghost;
+}
+
+/**
  * Drops the active piece to its lowest legal position and locks it immediately.
  */
 void Game::hardDrop() {
-    const int distance = dropDistance();
-    activePiece_.origin.y += distance;
-    stats_.score += 2 * distance;
+    const Piece landed = ghostPiece();
+    stats_.score += 2 * (landed.origin.y - activePiece_.origin.y);
+    activePiece_ = landed;
     lockActivePiece();
 }
 
@@ -259,27 +266,17 @@ void Game::update(double fixedDeltaSeconds, const InputFrame& input) {
         tryRotateCcw(board_, activePiece_);
     }
 
-    // Soft drop replaces gravity while held, so the two sources cannot both move this tick.
-    if (input.softDropHeld) {
-        const int cellsPerSecond = std::max(1, rules_.softDropCellsPerSecond);
-        const double softDropInterval = 1.0 / static_cast<double>(cellsPerSecond);
-        softDropAccumulatorSeconds_ += delta;
-        while (softDropAccumulatorSeconds_ + kAccumulatorEpsilon >= softDropInterval) {
-            softDropAccumulatorSeconds_ -= softDropInterval;
-            if (!advanceDown(true)) {
-                return;
-            }
-        }
-        gravityAccumulatorSeconds_ = 0.0;
-        return;
-    }
-
-    softDropAccumulatorSeconds_ = 0.0;
-    gravityAccumulatorSeconds_ += delta;
-    const double gravityInterval = gravityIntervalSeconds(stats_.level);
-    while (gravityAccumulatorSeconds_ + kAccumulatorEpsilon >= gravityInterval) {
-        gravityAccumulatorSeconds_ -= gravityInterval;
-        if (!advanceDown(false)) {
+    const bool softDrop = input.softDropHeld;
+    const double interval = softDrop
+                                ? 1.0 / static_cast<double>(std::max(1, rules_.softDropCellsPerSecond))
+                                : gravityIntervalSeconds(stats_.level);
+    double& accumulator = softDrop ? softDropAccumulatorSeconds_ : gravityAccumulatorSeconds_;
+    double& idleAccumulator = softDrop ? gravityAccumulatorSeconds_ : softDropAccumulatorSeconds_;
+    idleAccumulator = 0.0;
+    accumulator += delta;
+    while (accumulator + kAccumulatorEpsilon >= interval) {
+        accumulator -= interval;
+        if (!advanceDown(softDrop)) {
             return;
         }
     }

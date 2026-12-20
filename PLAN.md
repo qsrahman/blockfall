@@ -1,7 +1,7 @@
 # Blockfall — Implementation Plan
 
 ## Status
-- **State:** Phases 1-2 complete; Phase 3 SRS and Hold complete; Phase 3.3 Ghost piece next
+- **State:** Phases 1-3.3 and 5.1 complete; Phase 3.4 DAS/ARR + lock delay next
 - **Target:** macOS-first initial implementation (code kept cross-platform per specs)
 - **Source of truth:** [`SPECS.md`](SPECS.md) and [`UI_UX.md`](UI_UX.md)
 
@@ -169,7 +169,7 @@ Slices:
 - [x] **3.2 Hold**
   - Hold once-per-lock, swap/empty-slot behavior, spawn-orientation reset, invalid-hold handling per spec.
   - Tests: hold availability/reset, swap correctness, and blocked-hold handling.
-- [ ] **3.3 Ghost piece**
+- [x] **3.3 Ghost piece**
   - Compute lowest valid position; expose read-only ghost for renderer.
   - Tests: ghost matches hard-drop destination.
 - [ ] **3.4 DAS/ARR + lock delay/reset cap**
@@ -178,7 +178,7 @@ Slices:
   - **Review checkpoint:** controls feel modern and rules are test-covered.
 
 Verification:
-- SRS rotation and Hold rules pass deterministic tests; ghost/lock-delay coverage arrives with those slices.
+- SRS rotation, Hold, and ghost rules pass deterministic tests; lock-delay coverage arrives with 3.4.
 - No state corruption on failed actions.
 
 ### Phase 4 — Scoring, progression, and modes
@@ -205,7 +205,7 @@ Verification:
 **Goal:** match `UI_UX.md` and make the game feel complete.
 
 Slices:
-- [ ] **5.1 Layout/viewport foundation**
+- [x] **5.1 Layout/viewport foundation**
   - 960x720 virtual viewport, aspect-preserving letterbox, min window ~800x600, centralized layout rectangles/colors.
 - [ ] **5.2 Gameplay HUD + board presentation**
   - Hold/Next-5/stats panels, ghost styling, board frame/grid, mode-specific stats labels.
