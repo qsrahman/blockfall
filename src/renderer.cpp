@@ -110,15 +110,45 @@ bool pointInRect(int x, int y, Rectangle rect) {
            y >= static_cast<int>(rect.y) && y < static_cast<int>(rect.y + rect.height);
 }
 
-void drawButton(Rectangle rect, const char* label, bool selected, bool accent = false) {
-    const Color fill = selected ? kPanelRaised : kPanel;
-    const Color border = selected ? (accent ? kAccentSoft : kAccent) : kBorder;
+struct ButtonVisualState {
+    bool hovered = false;
+    bool pressed = false;
+};
+
+ButtonVisualState buttonVisual(Rectangle rect, const UiViewState& ui) {
+    const bool hovered = pointInRect(ui.pointerX, ui.pointerY, rect);
+    return ButtonVisualState{hovered, hovered && ui.pointerDown};
+}
+
+void drawButton(Rectangle rect, const char* label, bool selected, const UiViewState& ui,
+                bool accent = false) {
+    const ButtonVisualState visual = buttonVisual(rect, ui);
+    Color fill = kPanel;
+    if (selected || visual.hovered) fill = kPanelRaised;
+    if (visual.pressed) fill = rgb(48, 63, 96);
+    const Color border = selected ? (accent ? kAccentSoft : kAccent)
+                                  : (visual.hovered ? kMutedText : kBorder);
     DrawRectangleRec(rect, fill);
-    DrawRectangleLinesEx(rect, selected ? 3.0f : 2.0f, border);
+    DrawRectangleLinesEx(rect, (selected || visual.pressed) ? 3.0f : 2.0f, border);
     if (selected) {
         drawText(">", static_cast<int>(rect.x) + 10, static_cast<int>(rect.y) + 10, 18, kAccent);
     }
     drawText(label, static_cast<int>(rect.x) + 34, static_cast<int>(rect.y) + 10, 18, kText);
+}
+
+void drawCompactButton(Rectangle rect, const char* label, bool selected, const UiViewState& ui,
+                       Color selectedBorder = kAccent) {
+    const ButtonVisualState visual = buttonVisual(rect, ui);
+    Color fill = kPanel;
+    if (selected || visual.hovered) fill = kPanelRaised;
+    if (visual.pressed) fill = rgb(48, 63, 96);
+    const Color border = selected ? selectedBorder : (visual.hovered ? kMutedText : kBorder);
+    DrawRectangleRec(rect, fill);
+    DrawRectangleLinesEx(rect, (selected || visual.pressed) ? 3.0f : 2.0f, border);
+    if (selected) {
+        drawText(">", static_cast<int>(rect.x) + 8, static_cast<int>(rect.y) + 11, 16, kAccent);
+    }
+    drawTextCentered(label, rect, 16, kText);
 }
 
 void drawCell(int x, int y, Color fill, bool ghost = false) {
@@ -281,9 +311,9 @@ void drawMainMenu(const Game& /*game*/, const UiViewState& ui) {
                      kMutedText);
 
     drawButton(kMenuMarathonRect, "MARATHON  - Endless play; chase your high score",
-               ui.mainMenuIndex == 0);
+               ui.mainMenuIndex == 0, ui);
     drawButton(kMenuSprintRect, "SPRINT    - Clear 40 lines as fast as possible",
-               ui.mainMenuIndex == 1);
+               ui.mainMenuIndex == 1, ui);
 
     // Records
     drawPanel(Rectangle{260, 470, 190, 70});
@@ -319,12 +349,12 @@ void drawPauseOverlay(const UiViewState& ui) {
                      34, kAccent);
 
     if (!ui.pauseRestartConfirm) {
-        drawButton(kPauseResumeRect, "RESUME", ui.pauseIndex == 0);
-        drawButton(kPauseRestartRect, "RESTART", ui.pauseIndex == 1);
+        drawButton(kPauseResumeRect, "RESUME", ui.pauseIndex == 0, ui);
+        drawButton(kPauseRestartRect, "RESTART", ui.pauseIndex == 1, ui);
         char soundLabel[32] = {};
         std::snprintf(soundLabel, sizeof(soundLabel), "SOUND: %s", ui.soundEnabled ? "ON" : "OFF");
-        drawButton(kPauseSoundRect, soundLabel, ui.pauseIndex == 2);
-        drawButton(kPauseMenuRect, "MAIN MENU", ui.pauseIndex == 3);
+        drawButton(kPauseSoundRect, soundLabel, ui.pauseIndex == 2, ui);
+        drawButton(kPauseMenuRect, "MAIN MENU", ui.pauseIndex == 3, ui);
         drawTextCentered("ENTER SELECT   ESC BACK", Rectangle{kPausePanelRect.x, 490, kPausePanelRect.width, 20},
                          14, kMutedText);
     } else {
@@ -332,14 +362,8 @@ void drawPauseOverlay(const UiViewState& ui) {
                          20, kText);
         drawTextCentered("This discards the current run.", Rectangle{kPausePanelRect.x, 296, kPausePanelRect.width, 20},
                          14, kMutedText);
-        const bool yesSel = ui.pauseRestartConfirmIndex == 0;
-        const bool noSel = ui.pauseRestartConfirmIndex == 1;
-        DrawRectangleRec(kPauseConfirmYesRect, yesSel ? kPanelRaised : kPanel);
-        DrawRectangleLinesEx(kPauseConfirmYesRect, yesSel ? 3.0f : 2.0f, yesSel ? kDanger : kBorder);
-        drawTextCentered("YES", kPauseConfirmYesRect, 18, kText);
-        DrawRectangleRec(kPauseConfirmNoRect, noSel ? kPanelRaised : kPanel);
-        DrawRectangleLinesEx(kPauseConfirmNoRect, noSel ? 3.0f : 2.0f, noSel ? kAccent : kBorder);
-        drawTextCentered("NO", kPauseConfirmNoRect, 18, kText);
+        drawCompactButton(kPauseConfirmYesRect, "YES", ui.pauseRestartConfirmIndex == 0, ui, kDanger);
+        drawCompactButton(kPauseConfirmNoRect, "NO", ui.pauseRestartConfirmIndex == 1, ui, kAccent);
         drawTextCentered("ENTER CONFIRM   ESC CANCEL", Rectangle{kPausePanelRect.x, 490, kPausePanelRect.width, 20},
                          14, kMutedText);
     }
@@ -397,20 +421,8 @@ void drawResultOverlay(const Game& game, const UiViewState& ui) {
         drawText("NEW RECORD!", 560, 250, 20, kAccentSoft);
     }
 
-    drawButton(kResultRetryRect, "RETRY", ui.resultIndex == 0);
-    drawButton(kResultMenuRect, "MAIN MENU", ui.resultIndex == 1);
-    // Adjust labels inside smaller buttons
-    // (drawButton draws at fixed x+34; for compact buttons override with centered text)
-    // Redraw compact button labels cleanly:
-    DrawRectangleRec(kResultRetryRect, ui.resultIndex == 0 ? kPanelRaised : kPanel);
-    DrawRectangleLinesEx(kResultRetryRect, ui.resultIndex == 0 ? 3.0f : 2.0f, ui.resultIndex == 0 ? kAccent : kBorder);
-    if (ui.resultIndex == 0) drawText(">", static_cast<int>(kResultRetryRect.x) + 8, static_cast<int>(kResultRetryRect.y) + 11, 16, kAccent);
-    drawTextCentered("RETRY", kResultRetryRect, 16, kText);
-
-    DrawRectangleRec(kResultMenuRect, ui.resultIndex == 1 ? kPanelRaised : kPanel);
-    DrawRectangleLinesEx(kResultMenuRect, ui.resultIndex == 1 ? 3.0f : 2.0f, ui.resultIndex == 1 ? kAccent : kBorder);
-    if (ui.resultIndex == 1) drawText(">", static_cast<int>(kResultMenuRect.x) + 8, static_cast<int>(kResultMenuRect.y) + 11, 16, kAccent);
-    drawTextCentered("MENU", kResultMenuRect, 16, kText);
+    drawCompactButton(kResultRetryRect, "RETRY", ui.resultIndex == 0, ui, kAccent);
+    drawCompactButton(kResultMenuRect, "MENU", ui.resultIndex == 1, ui, kAccent);
 
     drawTextCentered("ENTER SELECT   ESC MENU", Rectangle{kResultPanelRect.x, 486, kResultPanelRect.width, 20},
                      14, kMutedText);

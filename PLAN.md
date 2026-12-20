@@ -1,7 +1,7 @@
 # Blockfall — Implementation Plan
 
 ## Status
-- **State:** Phases 1-4.3, 5.1, and 5.2 complete; Phase 5.3 UI polish + 5.4 audio + 5.5 persistence next
+- **State:** Phases 1-4.3 and 5.1-5.3 complete; Phase 5.4 audio and 5.5 persistence next
 - **Target:** macOS-first initial implementation (code kept cross-platform per specs)
 - **Source of truth:** [`SPECS.md`](SPECS.md) and [`UI_UX.md`](UI_UX.md)
 
@@ -209,10 +209,9 @@ Slices:
   - 960x720 virtual viewport, aspect-preserving letterbox, min window ~800x600, centralized layout rectangles/colors.
 - [x] **5.2 Gameplay HUD + board presentation**
   - Hold/Next-5/stats panels, ghost styling, board frame/grid, mode-specific stats labels.
-- [ ] **5.3 Menu + overlays + UI input**
+- [x] **5.3 Menu + overlays + UI input**
   - Main menu, pause overlay, result overlays; keyboard navigation and mouse hover/click/pressed states for UI actions.
   - Pause restart confirmation (`RESTART? YES / NO`); input-edge reset on transitions.
-  - *Started:* menu/pause/result screens, keyboard+mouse click selection, restart confirmation, and transition edge-reset are in place; hover/pressed polish still pending.
 - [ ] **5.4 Audio (SFX only) + assets manifest**
   - Bundle CC0 font/SFX, add `assets/ASSETS.md` with source/license.
   - Audio load/play/mute/fallback/unload; no music.

@@ -96,6 +96,9 @@ int main() {
 
         const blockfall::InputFrame frameInput = input.poll();
         UiInput uiInput = pollUiInput();
+        ui.pointerX = uiInput.mouseX;
+        ui.pointerY = uiInput.mouseY;
+        ui.pointerDown = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
 
         const blockfall::GameState stateBefore = game.state();
         if (stateBefore != previousState) {
@@ -118,8 +121,13 @@ int main() {
             if (uiInput.toggleSound) {
                 ui.soundEnabled = !ui.soundEnabled;
             }
+            if (blockfall::uiMainMenuMarathonHit(uiInput.mouseX, uiInput.mouseY)) {
+                ui.mainMenuIndex = 0;
+            } else if (blockfall::uiMainMenuSprintHit(uiInput.mouseX, uiInput.mouseY)) {
+                ui.mainMenuIndex = 1;
+            }
             if (uiInput.up) {
-                ui.mainMenuIndex = (ui.mainMenuIndex + 1) % 2; // only 2 items
+                ui.mainMenuIndex = (ui.mainMenuIndex + 2 - 1) % 2;
             }
             if (uiInput.down) {
                 ui.mainMenuIndex = (ui.mainMenuIndex + 1) % 2;

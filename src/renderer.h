@@ -15,6 +15,11 @@ struct UiViewState {
     int bestSprintTimeMs = 0;
     bool hasBestSprintTime = false;
     bool newRecord = false;
+
+    // Pointer state in virtual 960x720 coordinates (for hover/pressed visuals).
+    int pointerX = -1;
+    int pointerY = -1;
+    bool pointerDown = false;
 };
 
 void loadRenderer();
