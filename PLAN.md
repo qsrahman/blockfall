@@ -230,9 +230,10 @@ Verification:
 **Goal:** stable, documented v1.
 
 Slices:
-- [ ] **6.1 Test and smoke pass (macOS)**
+- [x] **6.1 Test and smoke pass (macOS)**
   - Run Debug/Release builds and full tests.
   - Manual smoke checklist: no-save startup, corrupted save, resize/min size, mute/missing assets, pause/resume/restart-confirm, mode flows, clean exit.
+  - Verified 2026-12-20: Debug/Release builds and tests pass; macOS smoke checklist passed, including top-out/result and `NEW RECORD` flow.
 - [ ] **6.2 Cleanup/docs**
   - Verify resource cleanup and save-path behavior.
   - Run sanitizers where practical (ASan/UBSan).
