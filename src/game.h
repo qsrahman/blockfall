@@ -39,10 +39,14 @@ private:
     bool spawnPieceType(PieceType type);
     bool spawnActivePiece();
     void tryHold();
+    void applyHorizontalMovement(double deltaSeconds, const InputFrame& input);
+    void applyRotation(const InputFrame& input);
     bool tryMoveHorizontal(int dx);
     bool tryMoveDown(bool fromSoftDrop);
     bool isGrounded() const;
-    bool advanceDown(bool fromSoftDrop);
+    void onSuccessfulHorizontalMove(bool wasGrounded);
+    void onSuccessfulRotation(bool wasGrounded);
+    void updateLockDelay(double deltaSeconds);
     int dropDistance() const;
     void hardDrop();
     void lockActivePiece();
@@ -50,6 +54,11 @@ private:
 
     double gravityAccumulatorSeconds_ = 0.0;
     double softDropAccumulatorSeconds_ = 0.0;
+    double dasElapsedSeconds_ = 0.0;
+    double arrElapsedSeconds_ = 0.0;
+    int horizontalHeldDirection_ = 0;  // -1 left, +1 right, 0 neutral
+    double lockDelayElapsedSeconds_ = 0.0;
+    int lockResetsUsed_ = 0;
 
     GameRules rules_{};
     std::uint32_t seed_ = 1u;

@@ -21,6 +21,22 @@ public:
         game.heldType_ = type;
     }
 
+    static void setLockDelayElapsed(Game& game, double seconds) {
+        game.lockDelayElapsedSeconds_ = seconds;
+    }
+
+    static void setLockResetsUsed(Game& game, int used) {
+        game.lockResetsUsed_ = used;
+    }
+
+    static double lockDelayElapsed(const Game& game) {
+        return game.lockDelayElapsedSeconds_;
+    }
+
+    static int lockResetsUsed(const Game& game) {
+        return game.lockResetsUsed_;
+    }
+
     static bool spawnActivePiece(Game& game) {
         return game.spawnActivePiece();
     }
@@ -271,6 +287,7 @@ void test_horizontal_movement_and_collision() {
 
     InputFrame right;
     right.moveRightPressed = true;
+    right.moveRightHeld = true;
     game.update(kFixedStepSeconds, right);
     BF_TEST_EQ(game.activePiece().origin.x, 4);
 
@@ -282,13 +299,26 @@ void test_horizontal_movement_and_collision() {
     GameTestAccess::setBoardCell(game, 7, 10, 0);
     InputFrame left;
     left.moveLeftPressed = true;
+    left.moveLeftHeld = true;
     game.update(kFixedStepSeconds, left);
     BF_TEST_EQ(game.activePiece().origin.x, 3);
 
-    InputFrame held;
-    held.moveLeftHeld = true;
-    game.update(kFixedStepSeconds, held);
-    BF_TEST_EQ(game.activePiece().origin.x, 3);
+    // Held-only (no press edge) must not move until DAS elapses.
+    Game heldGame(GameRules{}, 111u);
+    heldGame.start(GameMode::Marathon);
+    setPlaceableActivePiece(heldGame, Piece{PieceType::O, Rotation::Spawn, Position{4, 10}});
+    InputFrame holdLeft;
+    holdLeft.moveLeftHeld = true;
+    for (int i = 0; i < 18; ++i) {  // 150ms DAS at 120Hz
+        heldGame.update(kFixedStepSeconds, holdLeft);
+    }
+    BF_TEST_EQ(heldGame.activePiece().origin.x, 4);
+    heldGame.update(kFixedStepSeconds, holdLeft);  // crosses DAS
+    BF_TEST_EQ(heldGame.activePiece().origin.x, 3);
+    for (int i = 0; i < 4; ++i) {  // 33ms > 30ms ARR
+        heldGame.update(kFixedStepSeconds, holdLeft);
+    }
+    BF_TEST_EQ(heldGame.activePiece().origin.x, 2);
 }
 
 void test_rotation_cw_and_ccw() {
@@ -409,7 +439,7 @@ void test_gravity_interval_changes_with_level() {
     BF_TEST_EQ(game.activePiece().origin.y, 1);
 }
 
-void test_gravity_lock_spawns_next() {
+void test_gravity_lands_then_locks_after_delay() {
     Game game(GameRules{}, 29u);
     game.start(GameMode::Marathon);
     const PieceType expectedNext = game.queue().preview()[0];
@@ -420,10 +450,25 @@ void test_gravity_lock_spawns_next() {
     }
 
     BF_TEST_EQ(game.state(), GameState::Playing);
+    BF_TEST_EQ(game.activePiece().type, PieceType::O);
+    BF_TEST_EQ(game.activePiece().origin.y, 20);
+    BF_TEST_EQ(game.board().isEmpty(4, 20), true);
+
+    // 500 ms lock delay at 120 Hz = 60 fixed steps total while grounded.
+    // The landing tick also advances lock delay, so 59 more updates reach 0.5s.
+    for (int i = 0; i < 58; ++i) {
+        game.update(kFixedStepSeconds, InputFrame{});
+    }
+    BF_TEST_EQ(game.activePiece().type, PieceType::O);
+    BF_TEST_EQ(game.board().isEmpty(4, 20), true);
+
+    game.update(kFixedStepSeconds, InputFrame{});
+    BF_TEST_EQ(game.state(), GameState::Playing);
     BF_TEST_EQ(game.activePiece().type, expectedNext);
     BF_TEST_EQ(game.board().isEmpty(4, 20), false);
     BF_TEST_EQ(game.stats().score, 0);
 
+    // New piece is airborne and should continue falling under gravity.
     for (int i = 0; i < 96; ++i) {
         game.update(kFixedStepSeconds, InputFrame{});
     }
@@ -464,6 +509,19 @@ void test_soft_drop_scores_only_successful_cells() {
         blocked.update(kFixedStepSeconds, held);
     }
     BF_TEST_EQ(blocked.state(), GameState::Playing);
+    BF_TEST_EQ(blocked.activePiece().type, PieceType::O);
+    BF_TEST_EQ(blocked.activePiece().origin.y, 20);
+    BF_TEST_EQ(blocked.stats().score, 0);
+
+    // Grounded soft drop does not award points, but the lock delay still applies.
+    for (int i = 0; i < 58; ++i) {
+        blocked.update(kFixedStepSeconds, held);
+    }
+    BF_TEST_EQ(blocked.activePiece().type, PieceType::O);
+    BF_TEST_EQ(blocked.stats().score, 0);
+
+    blocked.update(kFixedStepSeconds, held);
+    BF_TEST_EQ(blocked.state(), GameState::Playing);
     BF_TEST_EQ(blocked.activePiece().type, blockedNext);
     BF_TEST_EQ(blocked.board().isEmpty(4, 20), false);
     BF_TEST_EQ(blocked.stats().score, 0);
@@ -480,6 +538,219 @@ void test_soft_drop_scores_only_successful_cells() {
     moving.update(kFixedStepSeconds, held);
     BF_TEST_EQ(moving.activePiece().origin.y, 2);
     BF_TEST_EQ(moving.stats().score, 2);
+}
+
+void test_lock_delay_resets_on_grounded_horizontal_move() {
+    Game game(GameRules{}, 40u);
+    game.start(GameMode::Marathon);
+    setPlaceableActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 20}});
+
+    for (int i = 0; i < 50; ++i) {
+        game.update(kFixedStepSeconds, InputFrame{});
+    }
+    BF_TEST_EQ(game.activePiece().type, PieceType::O);
+    BF_TEST_EQ(game.activePiece().origin.x, 3);
+
+    InputFrame moveRight;
+    moveRight.moveRightPressed = true;
+    moveRight.moveRightHeld = true;
+    game.update(kFixedStepSeconds, moveRight);
+    BF_TEST_EQ(game.activePiece().origin.x, 4);
+    BF_TEST_EQ(game.activePiece().type, PieceType::O);
+
+    // 59 more grounded ticks from the reset point: still within 500ms lock delay.
+    for (int i = 0; i < 58; ++i) {
+        game.update(kFixedStepSeconds, InputFrame{});
+    }
+    BF_TEST_EQ(game.activePiece().type, PieceType::O);
+
+    game.update(kFixedStepSeconds, InputFrame{});
+    BF_TEST_EQ(game.board().isEmpty(5, 20), false);  // locked at moved position
+    BF_TEST_EQ(game.stats().score, 0);
+}
+
+void test_lock_delay_resets_on_grounded_rotation() {
+    Game game(GameRules{}, 41u);
+    game.start(GameMode::Marathon);
+    // T on floor: grounded, rotation changes orientation in place.
+    setPlaceableActivePiece(game, Piece{PieceType::T, Rotation::Spawn, Position{3, 20}});
+
+    for (int i = 0; i < 50; ++i) {
+        game.update(kFixedStepSeconds, InputFrame{});
+    }
+    BF_TEST_EQ(game.activePiece().type, PieceType::T);
+
+    InputFrame rotate;
+    rotate.rotateCwPressed = true;
+    game.update(kFixedStepSeconds, rotate);
+    BF_TEST_EQ(game.activePiece().rotation, Rotation::Right);
+    BF_TEST_EQ(game.activePiece().type, PieceType::T);
+
+    for (int i = 0; i < 58; ++i) {
+        game.update(kFixedStepSeconds, InputFrame{});
+    }
+    BF_TEST_EQ(game.activePiece().type, PieceType::T);
+
+    game.update(kFixedStepSeconds, InputFrame{});
+    BF_TEST(game.activePiece().type != PieceType::T);  // locked and spawned next
+}
+
+void test_lock_reset_cap_prevents_further_resets() {
+    Game game(GameRules{}, 42u);
+    game.start(GameMode::Marathon);
+    // O piece can slide left/right on the floor to consume resets.
+    setPlaceableActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{4, 20}});
+
+    for (int i = 0; i < 10; ++i) {
+        game.update(kFixedStepSeconds, InputFrame{});
+    }
+
+    InputFrame left;
+    left.moveLeftPressed = true;
+    left.moveLeftHeld = true;
+    InputFrame right;
+    right.moveRightPressed = true;
+    right.moveRightHeld = true;
+
+    for (int i = 0; i < 15; ++i) {
+        game.update(kFixedStepSeconds, (i % 2 == 0) ? left : right);
+        BF_TEST_EQ(game.activePiece().type, PieceType::O);
+    }
+    BF_TEST_EQ(GameTestAccess::lockResetsUsed(game), 15);
+
+    // 16th move succeeds but should not reset lock delay.
+    game.update(kFixedStepSeconds, right);
+    BF_TEST_EQ(game.activePiece().type, PieceType::O);
+    BF_TEST_EQ(GameTestAccess::lockResetsUsed(game), 15);
+
+    // Let the original delay expire (it was not reset by the capped move).
+    for (int i = 0; i < 120; ++i) {
+        game.update(kFixedStepSeconds, InputFrame{});
+        if (game.activePiece().type != PieceType::O) {
+            break;
+        }
+    }
+    BF_TEST(game.activePiece().type != PieceType::O);
+}
+
+void test_failed_grounded_move_does_not_reset_lock_delay() {
+    Game game(GameRules{}, 43u);
+    game.start(GameMode::Marathon);
+    // O origin x=-1 places cells at x=0,1 (left wall).
+    setPlaceableActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{-1, 20}});
+
+    for (int i = 0; i < 50; ++i) {
+        game.update(kFixedStepSeconds, InputFrame{});
+    }
+    BF_TEST_EQ(game.activePiece().type, PieceType::O);
+
+    InputFrame left;
+    left.moveLeftPressed = true;
+    left.moveLeftHeld = true;
+    game.update(kFixedStepSeconds, left);  // blocked by left wall
+    BF_TEST_EQ(game.activePiece().origin.x, -1);
+
+    // No reset: remaining 10 ticks from the original 60 should lock.
+    for (int i = 0; i < 8; ++i) {
+        game.update(kFixedStepSeconds, InputFrame{});
+    }
+    BF_TEST_EQ(game.activePiece().type, PieceType::O);
+    game.update(kFixedStepSeconds, InputFrame{});
+    BF_TEST_EQ(game.board().isEmpty(0, 20), false);  // locked at left wall
+    BF_TEST_EQ(game.board().isEmpty(1, 20), false);
+}
+
+void test_lock_delay_stops_off_ground_and_resumes() {
+    Game game(GameRules{}, 44u);
+    game.start(GameMode::Marathon);
+    // O at x=3,y=19 occupies (4,19),(5,19),(4,20),(5,20).
+    // Support exists under (4,20) only; moving right overhangs the gap at x=5/6.
+    for (int x = 0; x < Board::width(); ++x) {
+        if (x != 5 && x != 6) {
+            GameTestAccess::setBoardCell(game, x, 21, blockfall::cellFor(PieceType::I));
+        }
+    }
+    setPlaceableActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{3, 19}});
+
+    for (int i = 0; i < 30; ++i) {
+        game.update(kFixedStepSeconds, InputFrame{});
+    }
+    BF_TEST(GameTestAccess::lockDelayElapsed(game) > 0.0);
+
+    InputFrame moveRight;
+    moveRight.moveRightPressed = true;
+    moveRight.moveRightHeld = true;
+    game.update(kFixedStepSeconds, moveRight);
+    BF_TEST_EQ(game.activePiece().origin.x, 4);
+    BF_TEST_EQ(game.activePiece().origin.y, 19);
+    BF_TEST_EQ(game.activePiece().type, PieceType::O);
+    BF_TEST_EQ(GameTestAccess::lockResetsUsed(game), 1);
+    BF_TEST_EQ(GameTestAccess::lockDelayElapsed(game), 0.0);
+
+    // Off-ground: gravity lowers it, but lock delay must not accumulate.
+    for (int i = 0; i < 96; ++i) {
+        game.update(kFixedStepSeconds, InputFrame{});
+        BF_TEST_EQ(game.activePiece().type, PieceType::O);
+    }
+    BF_TEST_EQ(game.activePiece().origin.y, 20);  // fell one row, now grounded on floor
+    BF_TEST(GameTestAccess::lockDelayElapsed(game) < 0.5);
+
+    // Remaining lock delay should lock it (not a fresh full 500ms from landing).
+    for (int i = 0; i < 120; ++i) {
+        game.update(kFixedStepSeconds, InputFrame{});
+        if (game.activePiece().type != PieceType::O) {
+            break;
+        }
+    }
+    BF_TEST(game.activePiece().type != PieceType::O);
+}
+
+void test_das_arr_horizontal_repeat() {
+    Game game(GameRules{}, 45u);
+    game.start(GameMode::Marathon);
+    // I spawn at y=0, x=3: occupies x=3..6. Room to move right.
+    setPlaceableActivePiece(game, Piece{PieceType::I, Rotation::Spawn, Position{3, 0}});
+
+    InputFrame pressRight;
+    pressRight.moveRightHeld = true;
+    pressRight.moveRightPressed = true;
+    game.update(kFixedStepSeconds, pressRight);
+    BF_TEST_EQ(game.activePiece().origin.x, 4);  // immediate move
+
+    InputFrame holdRight;
+    holdRight.moveRightHeld = true;
+    for (int i = 0; i < 17; ++i) {  // 141.7ms < 150ms DAS
+        game.update(kFixedStepSeconds, holdRight);
+    }
+    BF_TEST_EQ(game.activePiece().origin.x, 4);
+
+    game.update(kFixedStepSeconds, holdRight);  // 18th tick reaches DAS (150ms)
+    BF_TEST_EQ(game.activePiece().origin.x, 5);
+
+    for (int i = 0; i < 3; ++i) {  // 25ms < 30ms ARR
+        game.update(kFixedStepSeconds, holdRight);
+    }
+    BF_TEST_EQ(game.activePiece().origin.x, 5);
+
+    game.update(kFixedStepSeconds, holdRight);  // ARR tick
+    BF_TEST_EQ(game.activePiece().origin.x, 6);
+}
+
+void test_horizontal_neutralization_blocks_repeat() {
+    Game game(GameRules{}, 46u);
+    game.start(GameMode::Marathon);
+    setPlaceableActivePiece(game, Piece{PieceType::I, Rotation::Spawn, Position{3, 0}});
+
+    InputFrame both;
+    both.moveLeftHeld = true;
+    both.moveRightHeld = true;
+    both.moveLeftPressed = true;
+    both.moveRightPressed = true;
+    for (int i = 0; i < 30; ++i) {
+        game.update(kFixedStepSeconds, both);
+    }
+    BF_TEST_EQ(game.activePiece().origin.x, 3);
+    BF_TEST_EQ(game.activePiece().origin.y, 0);
 }
 
 void test_large_frame_delta_is_capped() {
@@ -628,9 +899,16 @@ int run_game_tests() {
     test_blocked_rotation_is_rejected();
     test_gravity_steps_at_level_interval();
     test_gravity_interval_changes_with_level();
-    test_gravity_lock_spawns_next();
+    test_gravity_lands_then_locks_after_delay();
     test_soft_drop_replaces_gravity_at_fast_level();
     test_soft_drop_scores_only_successful_cells();
+    test_lock_delay_resets_on_grounded_horizontal_move();
+    test_lock_delay_resets_on_grounded_rotation();
+    test_lock_reset_cap_prevents_further_resets();
+    test_failed_grounded_move_does_not_reset_lock_delay();
+    test_lock_delay_stops_off_ground_and_resumes();
+    test_das_arr_horizontal_repeat();
+    test_horizontal_neutralization_blocks_repeat();
     test_large_frame_delta_is_capped();
     test_hard_drop_locks_four_cells_and_scores();
     test_ghost_matches_hard_drop_destination();

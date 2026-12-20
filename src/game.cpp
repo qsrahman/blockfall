@@ -50,6 +50,11 @@ void Game::resetRun() {
     stats_ = GameStats{};
     gravityAccumulatorSeconds_ = 0.0;
     softDropAccumulatorSeconds_ = 0.0;
+    dasElapsedSeconds_ = 0.0;
+    arrElapsedSeconds_ = 0.0;
+    horizontalHeldDirection_ = 0;
+    lockDelayElapsedSeconds_ = 0.0;
+    lockResetsUsed_ = 0;
 }
 
 /**
@@ -65,6 +70,8 @@ bool Game::spawnPieceType(PieceType type) {
     activePiece_ = candidate;
     gravityAccumulatorSeconds_ = 0.0;
     softDropAccumulatorSeconds_ = 0.0;
+    lockDelayElapsedSeconds_ = 0.0;
+    lockResetsUsed_ = 0;
     return true;
 }
 
@@ -148,17 +155,112 @@ bool Game::isGrounded() const {
                      activePiece_.origin.y + 1);
 }
 
-/**
- * Advances the active piece one cell downward, locking it when it lands.
- * @param fromSoftDrop True when the move came from soft drop, which scores one point.
- * @return True if the piece is still active, false if it locked or topped out.
- */
-bool Game::advanceDown(bool fromSoftDrop) {
-    if (!tryMoveDown(fromSoftDrop) || isGrounded()) {
-        lockActivePiece();
-        return false;
+void Game::onSuccessfulHorizontalMove(bool wasGrounded) {
+    if ((wasGrounded || isGrounded()) && lockResetsUsed_ < rules_.lockResetLimit) {
+        lockDelayElapsedSeconds_ = 0.0;
+        ++lockResetsUsed_;
     }
-    return true;
+}
+
+void Game::onSuccessfulRotation(bool wasGrounded) {
+    if ((wasGrounded || isGrounded()) && lockResetsUsed_ < rules_.lockResetLimit) {
+        lockDelayElapsedSeconds_ = 0.0;
+        ++lockResetsUsed_;
+    }
+}
+
+void Game::applyHorizontalMovement(double deltaSeconds, const InputFrame& input) {
+    // Accept press-only frames (tests) and held frames (real input).
+    const bool leftHeld = input.moveLeftHeld || input.moveLeftPressed;
+    const bool rightHeld = input.moveRightHeld || input.moveRightPressed;
+    int dir = 0;
+    if (leftHeld != rightHeld) {
+        dir = leftHeld ? -1 : 1;
+    }
+
+    if (dir == 0) {
+        horizontalHeldDirection_ = 0;
+        dasElapsedSeconds_ = 0.0;
+        arrElapsedSeconds_ = 0.0;
+        return;
+    }
+
+    const bool pressed = (dir == -1) ? input.moveLeftPressed : input.moveRightPressed;
+    const double das = static_cast<double>(rules_.dasMs) / 1000.0;
+    const double arr = static_cast<double>(rules_.arrMs) / 1000.0;
+    auto move = [&]() -> bool {
+        const bool wasGrounded = isGrounded();
+        if (!tryMoveHorizontal(dir)) {
+            return false;
+        }
+        onSuccessfulHorizontalMove(wasGrounded);
+        return true;
+    };
+
+    if (dir != horizontalHeldDirection_ || pressed) {
+        horizontalHeldDirection_ = dir;
+        dasElapsedSeconds_ = 0.0;
+        arrElapsedSeconds_ = 0.0;
+        if (pressed) {
+            (void)move();
+        }
+        return;
+    }
+
+    const double before = dasElapsedSeconds_;
+    dasElapsedSeconds_ += deltaSeconds;
+    if (dasElapsedSeconds_ + kAccumulatorEpsilon < das) {
+        return;
+    }
+
+    if (before + kAccumulatorEpsilon < das) {
+        if (!move()) {
+            arrElapsedSeconds_ = 0.0;
+            return;
+        }
+        arrElapsedSeconds_ = dasElapsedSeconds_ - das;
+    } else {
+        arrElapsedSeconds_ += deltaSeconds;
+    }
+
+    if (arr <= 0.0) {
+        while (move()) {
+        }
+        return;
+    }
+
+    while (arrElapsedSeconds_ + kAccumulatorEpsilon >= arr) {
+        if (!move()) {
+            arrElapsedSeconds_ = 0.0;
+            return;
+        }
+        arrElapsedSeconds_ -= arr;
+    }
+}
+
+void Game::applyRotation(const InputFrame& input) {
+    const bool wasGrounded = isGrounded();
+    if (input.rotateCwPressed) {
+        if (tryRotateCw(board_, activePiece_)) {
+            onSuccessfulRotation(wasGrounded);
+        }
+    } else if (input.rotateCcwPressed) {
+        if (tryRotateCcw(board_, activePiece_)) {
+            onSuccessfulRotation(wasGrounded);
+        }
+    }
+}
+
+void Game::updateLockDelay(double deltaSeconds) {
+    if (!isGrounded()) {
+        // Timer stops while off-ground; elapsed/resets are preserved.
+        return;
+    }
+    lockDelayElapsedSeconds_ += deltaSeconds;
+    const double lockDelaySeconds = static_cast<double>(rules_.lockDelayMs) / 1000.0;
+    if (lockDelayElapsedSeconds_ + kAccumulatorEpsilon >= lockDelaySeconds) {
+        lockActivePiece();
+    }
 }
 
 /**
@@ -251,20 +353,8 @@ void Game::update(double fixedDeltaSeconds, const InputFrame& input) {
         return;
     }
 
-    // DAS/ARR is Phase 3.4; for now horizontal movement is one cell per press edge.
-    if (input.moveLeftPressed) {
-        tryMoveHorizontal(-1);
-    }
-    if (input.moveRightPressed) {
-        tryMoveHorizontal(1);
-    }
-
-    // One rotation per tick; clockwise wins if both edges arrive together.
-    if (input.rotateCwPressed) {
-        tryRotateCw(board_, activePiece_);
-    } else if (input.rotateCcwPressed) {
-        tryRotateCcw(board_, activePiece_);
-    }
+    applyHorizontalMovement(delta, input);
+    applyRotation(input);
 
     const bool softDrop = input.softDropHeld;
     const double interval = softDrop
@@ -276,9 +366,14 @@ void Game::update(double fixedDeltaSeconds, const InputFrame& input) {
     accumulator += delta;
     while (accumulator + kAccumulatorEpsilon >= interval) {
         accumulator -= interval;
-        if (!advanceDown(softDrop)) {
-            return;
+        if (!tryMoveDown(softDrop)) {
+            break;  // Grounded: lock delay decides when to lock.
         }
+    }
+
+    updateLockDelay(delta);
+    if (state_ != GameState::Playing) {
+        return;
     }
 }
 

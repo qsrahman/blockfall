@@ -1,7 +1,7 @@
 # Blockfall — Implementation Plan
 
 ## Status
-- **State:** Phases 1-3.3 and 5.1 complete; Phase 3.4 DAS/ARR + lock delay next
+- **State:** Phases 1-3.4 and 5.1 complete; Phase 4 scoring/leveling/modes next
 - **Target:** macOS-first initial implementation (code kept cross-platform per specs)
 - **Source of truth:** [`SPECS.md`](SPECS.md) and [`UI_UX.md`](UI_UX.md)
 
@@ -172,13 +172,13 @@ Slices:
 - [x] **3.3 Ghost piece**
   - Compute lowest valid position; expose read-only ghost for renderer.
   - Tests: ghost matches hard-drop destination.
-- [ ] **3.4 DAS/ARR + lock delay/reset cap**
+- [x] **3.4 DAS/ARR + lock delay/reset cap**
   - Horizontal repeat (150ms/30ms, L/R neutralization), grounded lock delay (500ms), reset on successful move/rotation (max 15), hard-drop immediate lock.
   - Tests: lock delay start/reset/cap; DAS/ARR behavior where practical.
   - **Review checkpoint:** controls feel modern and rules are test-covered.
 
 Verification:
-- SRS rotation, Hold, and ghost rules pass deterministic tests; lock-delay coverage arrives with 3.4.
+- SRS rotation, hold, ghost, DAS/ARR, and lock-delay rules pass deterministic tests.
 - No state corruption on failed actions.
 
 ### Phase 4 — Scoring, progression, and modes
