@@ -139,6 +139,41 @@ void test_malformed_file_loads_as_defaults_safely() {
     std::filesystem::remove_all(dir, ec);
 }
 
+void test_save_overwrites_and_leaves_no_temp_file() {
+    const std::filesystem::path dir =
+        std::filesystem::temp_directory_path() / "blockfall-tests-overwrite";
+    const std::filesystem::path path = dir / "save.cfg";
+    std::filesystem::path tempPath = path;
+    tempPath += ".tmp";
+    std::error_code ec;
+    std::filesystem::remove_all(dir, ec);
+
+    SaveData first{};
+    first.marathonBestScore = 10;
+    first.soundEnabled = false;
+    BF_TEST(blockfall::saveSaveData(path, first));
+
+    SaveData second{};
+    second.marathonBestScore = 20;
+    second.soundEnabled = true;
+    BF_TEST(blockfall::saveSaveData(path, second));
+    BF_TEST(std::filesystem::exists(path, ec));
+    BF_TEST(!std::filesystem::exists(tempPath, ec));
+
+    const SaveData out = blockfall::loadSaveData(path);
+    BF_TEST_EQ(out.marathonBestScore, 20);
+    BF_TEST_EQ(out.soundEnabled, true);
+
+    std::filesystem::remove_all(dir, ec);
+}
+
+void test_empty_save_path_is_noop() {
+    BF_TEST(!blockfall::saveSaveData(std::filesystem::path{}, SaveData{}));
+    const SaveData data = blockfall::loadSaveData(std::filesystem::path{});
+    BF_TEST_EQ(data.marathonBestScore, 0);
+    BF_TEST_EQ(data.soundEnabled, true);
+}
+
 }  // namespace
 
 int runPersistenceTests() {
@@ -152,6 +187,8 @@ int runPersistenceTests() {
     test_load_missing_returns_defaults();
     test_save_then_load_round_trip();
     test_malformed_file_loads_as_defaults_safely();
+    test_save_overwrites_and_leaves_no_temp_file();
+    test_empty_save_path_is_noop();
 
     std::cout << "persistence_tests: " << (counts().run - counts().failed) << "/" << counts().run
               << " assertions passed\n";

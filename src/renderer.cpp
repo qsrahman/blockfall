@@ -299,7 +299,7 @@ void drawGameplayHud(const Game& game, const UiViewState& ui) {
     if (game.state() == GameState::Paused) {
         drawText("P / ESC RESUME", 40, 676, 16, kMutedText);
     } else if (game.state() == GameState::GameOver || game.state() == GameState::Completed) {
-        drawText("ENTER SELECT  R RETRY  ESC MENU", 40, 676, 16, kMutedText);
+        drawText("ENTER SELECT  ESC MENU", 40, 676, 16, kMutedText);
     } else {
         drawText("P / ESC PAUSE", 40, 676, 16, kMutedText);
     }
@@ -457,7 +457,7 @@ void loadRenderer() {
         gVirtualTarget = LoadRenderTexture(kVirtualWidth, kVirtualHeight);
         SetTextureFilter(gVirtualTarget.texture, TEXTURE_FILTER_POINT);
     }
-    const char* fontPath = "assets/fonts/PressStart2P.ttf";
+    const char* fontPath = "assets/fonts/KenneyPixel.ttf";
     if (FileExists(fontPath)) {
         gFont = LoadFont(fontPath);
         gFontLoaded = gFont.texture.id != 0;

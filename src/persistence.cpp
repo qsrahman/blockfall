@@ -222,7 +222,8 @@ bool saveSaveData(const std::filesystem::path& path, const SaveData& data) {
         }
     }
 
-    const std::filesystem::path tempPath = path.string() + ".tmp";
+    std::filesystem::path tempPath = path;
+    tempPath += ".tmp";
     {
         std::ofstream output(tempPath, std::ios::trunc);
         if (!output.is_open()) {

@@ -2,7 +2,7 @@
 
 Blockfall is a small, polished, single-player falling-block puzzle game (Tetris-style) for desktop.
 
-**Status:** early development (Phases 1-5.5 and 6.1 verification are complete; Phase 6.2 cleanup/docs remains). See [`PLAN.md`](PLAN.md) for the incremental build plan.
+**Status:** v1 is complete and release-ready on macOS. Windows/Linux code is portable but pending smoke tests. See [`PLAN.md`](PLAN.md) for the incremental build plan.
 
 ## Specs
 - Gameplay/architecture: [`SPECS.md`](SPECS.md)
@@ -12,26 +12,31 @@ Blockfall is a small, polished, single-player falling-block puzzle game (Tetris-
 - C++17
 - raylib 6.2 (fetched via CMake `FetchContent`, pinned tag)
 - CMake 3.22+
+- Fixed 120 Hz simulation; rendering and audio are presentation-only
 
-## Build (macOS-first)
+## Build and test
 
-Configure and build:
+Debug:
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --config Debug
-```
-
-Run tests:
-
-```bash
 ctest --test-dir build --output-on-failure
 ```
 
-Run the app (from the build output directory so assets resolve predictably):
+Release:
 
 ```bash
-./build/blockfall
+cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release
+cmake --build build-release --config Release
+ctest --test-dir build-release --output-on-failure
+```
+
+Run the app from its build output directory so asset paths resolve predictably:
+
+```bash
+cd build
+./blockfall
 ```
 
 Notes:
@@ -39,16 +44,46 @@ Notes:
 - `assets/` is copied next to the built executable as a post-build step.
 - `blockfall_core` contains deterministic game logic and is kept free of raylib dependencies; `blockfall_tests` links only `blockfall_core`.
 
-## Current app (minimal playable prototype)
-- The app starts a Marathon run immediately on launch.
-- Controls: `←`/`A` and `→`/`D` move, `↓`/`S` soft-drops, `Space` hard-drops, `↑`/`X` rotates clockwise, `Z` rotates counter-clockwise, `C`/`Left Shift` holds, `P`/`Esc` pauses, and `R` restarts after top-out.
-- Horizontal movement uses DAS/ARR (150 ms / 30 ms). Soft drop replaces gravity while held. Landed pieces use a 500 ms lock delay, reset by successful grounded moves/rotations (max 15 resets). Hard drop locks immediately.
-- A translucent ghost shows the landing position; hidden spawn rows are still not drawn.
-- The window is resizable: gameplay renders into a fixed 960x720 viewport and is centered with 4:3 letterboxing. HUD includes Hold, a vertical five-piece Next preview, and stats. Menus, scoring/leveling, audio, and persistence remain later work.
+## Play
+
+The app opens on a main menu with **Marathon** (endless) and **Sprint** (40 lines).
+
+Keyboard:
+
+| Context | Controls |
+|---|---|
+| Main menu | `Up`/`Down` or `W`/`S` select, `Enter`/`Space` start, `M` sound, `Esc`/`Q` quit |
+| Gameplay | `Left`/`A` and `Right`/`D` move, `Down`/`S` soft drop, `Space` hard drop, `Up`/`X` rotate CW, `Z` rotate CCW, `C`/`Left Shift` hold, `P`/`Esc` pause, `M` sound |
+| Pause | `Up`/`Down` select, `Enter`/`Space` confirm, `Esc` back/resume; restart asks `YES`/`NO` (default `NO`) |
+| Result | `Up`/`Down` choose `RETRY` or `MAIN MENU`, `Enter`/`Space` confirm, `Esc` main menu |
+
+Mouse clicks work for menu, pause, and result buttons. There is no mouse interaction with the playfield.
+
+## Features
+
+- 10×20 visible board with two hidden spawn rows, 7-bag randomizer, SRS kicks, ghost piece, and hold once per lock.
+- Soft drop, hard drop, DAS/ARR horizontal repeat (150 ms / 30 ms), and 500 ms grounded lock delay with a 15-reset cap.
+- Line-clear, T-spin, combo, back-to-back, and level scoring; Marathon and Sprint modes.
+- 960×720 virtual viewport with 4:3 letterboxing; resizable down to an 800×600 content area.
+- SFX-only audio using bundled CC0 Kenney sounds; `M` toggles sound.
+- Local records/settings in the platform user-data directory:
+  - macOS: `~/Library/Application Support/Blockfall/save.cfg`
+  - Windows: `%APPDATA%/Blockfall/save.cfg`
+  - Linux: `$XDG_DATA_HOME/blockfall/save.cfg` or `~/.local/share/blockfall/save.cfg`
+
+## Support status and known limitations
+
+- macOS Debug/Release builds, tests, a GUI smoke pass, and an ASan/UBSan run are verified. macOS ASan does not report leaks, so no leak verdict is claimed.
+- Windows/Linux code is kept portable but has not been smoke-tested yet.
+- No background music, controller support, or configurable key bindings in v1.
+- Sprint 40-line completion is covered by deterministic core tests; the GUI smoke pass did not play a full Sprint to completion.
+- Missing font/SFX files fall back safely to the raylib default font and silent audio. A missing or corrupt save falls back to defaults.
 
 ## Reference
-- A local tutorial project (`/Users/qsami/Projects/raylib/tetris-game-with-raylib`) was reviewed for inspiration only. Its README claims MIT but no `LICENSE` file is present there, so Blockfall does not copy its code/assets; relevant ideas are reimplemented to match `SPECS.md`/`UI_UX.md`.
 
-## Assets & licenses
+A local tutorial project (`/Users/qsami/Projects/raylib/tetris-game-with-raylib`) was reviewed for inspiration only. Its README claims MIT but no `LICENSE` file is present there, so Blockfall does not copy its code/assets; relevant ideas are reimplemented to match `SPECS.md`/`UI_UX.md`.
+
+## Assets and licenses
+
 - Bundled third-party assets and licenses are documented in [`assets/ASSETS.md`](assets/ASSETS.md).
 - The game code is licensed under the repository [`LICENSE`](LICENSE).

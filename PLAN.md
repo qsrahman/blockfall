@@ -1,7 +1,7 @@
 # Blockfall — Implementation Plan
 
 ## Status
-- **State:** Phases 1-5.5 complete; Phase 6 quality/release pass next
+- **State:** Phases 1-6.2 complete; v1 macOS release-ready (Windows/Linux portable/pending smoke)
 - **Target:** macOS-first initial implementation (code kept cross-platform per specs)
 - **Source of truth:** [`SPECS.md`](SPECS.md) and [`UI_UX.md`](UI_UX.md)
 
@@ -234,11 +234,12 @@ Slices:
   - Run Debug/Release builds and full tests.
   - Manual smoke checklist: no-save startup, corrupted save, resize/min size, mute/missing assets, pause/resume/restart-confirm, mode flows, clean exit.
   - Verified 2026-12-20: Debug/Release builds and tests pass; macOS smoke checklist passed, including top-out/result and `NEW RECORD` flow.
-- [ ] **6.2 Cleanup/docs**
-  - Verify resource cleanup and save-path behavior.
-  - Run sanitizers where practical (ASan/UBSan).
-  - Update `README.md` (controls, build/run/test, support status, known limitations) and confirm asset/license docs.
-  - **Review checkpoint:** release-ready v1 on macOS.
+- [x] **6.2 Cleanup/docs**
+  - [x] Verify resource cleanup and save-path behavior (load/unload review, clean-exit logs, overwrite/no-temp/empty-path tests).
+  - [x] Run sanitizers where practical (ASan/UBSan): core tests and app smoke pass cleanly; macOS ASan leak reporting is unavailable, so no leak verdict is claimed.
+  - [x] Update `README.md` (controls, build/run/test, support status, known limitations) and confirm asset/license docs.
+  - [x] Fix renderer font path to match bundled `KenneyPixel.ttf` and remove the unimplemented `R RETRY` hint.
+  - Verified 2026-12-20: v1 is release-ready on macOS; Windows/Linux remain portable/pending smoke.
 
 Verification (exit criteria):
 - macOS Debug/Release build and tests pass.
@@ -274,11 +275,11 @@ Local reference: `/Users/qsami/Projects/raylib/tetris-game-with-raylib` (analyze
 - **Cross-platform drift:** avoid macOS-only paths/APIs outside persistence/platform helpers; validate Windows/Linux later.
 
 ## Definition of done (v1)
-- [ ] Builds with CMake on supported target(s) claimed (macOS verified now).
-- [ ] Marathon and Sprint playable end-to-end.
-- [ ] Core mechanics match spec (7-bag, SRS, ghost, hold, drops, lock delay, scoring/T-spin/combo/B2B/level).
-- [ ] Pause/resume/restart-confirm/game-over/Sprint-complete flows work.
-- [ ] Retro UI follows `UI_UX.md` essentials; keyboard complete; mouse works for UI actions.
-- [ ] SFX + sound toggle + local records/settings persist safely.
-- [ ] Core logic covered by automated tests and runs without raylib.
-- [ ] Asset/dependency licenses documented; no unnecessary framework/over-engineering.
+- [x] Builds with CMake on supported target(s) claimed (macOS verified now).
+- [x] Marathon and Sprint playable end-to-end.
+- [x] Core mechanics match spec (7-bag, SRS, ghost, hold, drops, lock delay, scoring/T-spin/combo/B2B/level).
+- [x] Pause/resume/restart-confirm/game-over/Sprint-complete flows work.
+- [x] Retro UI follows `UI_UX.md` essentials; keyboard complete; mouse works for UI actions.
+- [x] SFX + sound toggle + local records/settings persist safely.
+- [x] Core logic covered by automated tests and runs without raylib.
+- [x] Asset/dependency licenses documented; no unnecessary framework/over-engineering.
