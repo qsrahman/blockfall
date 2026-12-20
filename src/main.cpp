@@ -25,6 +25,46 @@ void copyHeld(blockfall::InputFrame& pending, const blockfall::InputFrame& frame
     pending.softDropHeld = frame.softDropHeld;
 }
 
+struct UiInput {
+    bool up = false;
+    bool down = false;
+    bool confirm = false;
+    bool back = false;
+    bool quit = false;
+    bool toggleSound = false;
+    bool mouseClicked = false;
+    int mouseX = 0;
+    int mouseY = 0;
+};
+
+UiInput pollUiInput() {
+    UiInput ui{};
+    ui.up = IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W);
+    ui.down = IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S);
+    ui.confirm = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE);
+    ui.back = IsKeyPressed(KEY_ESCAPE);
+    ui.quit = IsKeyPressed(KEY_Q);
+    ui.toggleSound = IsKeyPressed(KEY_M);
+    ui.mouseClicked = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    const Vector2 mouse = GetMousePosition();
+    // Map window mouse to virtual 960x720 coordinates.
+    const int screenWidth = GetScreenWidth();
+    const int screenHeight = GetScreenHeight();
+    const float scale = std::min(static_cast<float>(screenWidth) / 960.0f,
+                                 static_cast<float>(screenHeight) / 720.0f);
+    const float viewportWidth = 960.0f * scale;
+    const float viewportHeight = 720.0f * scale;
+    const float offsetX = (static_cast<float>(screenWidth) - viewportWidth) * 0.5f;
+    const float offsetY = (static_cast<float>(screenHeight) - viewportHeight) * 0.5f;
+    ui.mouseX = static_cast<int>((mouse.x - offsetX) / scale);
+    ui.mouseY = static_cast<int>((mouse.y - offsetY) / scale);
+    return ui;
+}
+
+void clearPending(blockfall::InputFrame& pending) {
+    pending = {};
+}
+
 }  // namespace
 
 int main() {
@@ -34,43 +74,215 @@ int main() {
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(kScreenWidth, kScreenHeight, "Blockfall");
     SetWindowMinSize(800, 600);
-    SetExitKey(0);  // Escape pauses instead of closing the window.
+    SetExitKey(0);  // Escape is used for pause/back.
     SetTargetFPS(60);
 
     blockfall::loadRenderer();
 
     blockfall::Game game;
     blockfall::InputMapper input;
-    game.start(blockfall::GameMode::Marathon);
+    blockfall::UiViewState ui{};
 
     blockfall::InputFrame pending{};
     double previous = GetTime();
     double accumulator = 0.0;
+    bool shouldQuit = false;
+    blockfall::GameState previousState = game.state();
 
-    while (!WindowShouldClose()) {
+    while (!WindowShouldClose() && !shouldQuit) {
         const double now = GetTime();
         const double frameDelta = std::clamp(now - previous, 0.0, blockfall::kMaxFrameDeltaSeconds);
         previous = now;
 
         const blockfall::InputFrame frameInput = input.poll();
+        UiInput uiInput = pollUiInput();
+
+        const blockfall::GameState stateBefore = game.state();
+        if (stateBefore != previousState) {
+            // Fresh transition: avoid accidental activation from held keys.
+            clearPending(pending);
+            // reset menu/result selection defaults on entry.
+            if (stateBefore == blockfall::GameState::Paused) {
+                ui.pauseIndex = 0;
+                ui.pauseRestartConfirm = false;
+                ui.pauseRestartConfirmIndex = 1;
+            }
+            if (stateBefore == blockfall::GameState::GameOver ||
+                stateBefore == blockfall::GameState::Completed) {
+                ui.resultIndex = 0;
+            }
+            previousState = stateBefore;
+        }
+
+        if (stateBefore == blockfall::GameState::MainMenu) {
+            if (uiInput.toggleSound) {
+                ui.soundEnabled = !ui.soundEnabled;
+            }
+            if (uiInput.up) {
+                ui.mainMenuIndex = (ui.mainMenuIndex + 1) % 2; // only 2 items
+            }
+            if (uiInput.down) {
+                ui.mainMenuIndex = (ui.mainMenuIndex + 1) % 2;
+            }
+            if (uiInput.mouseClicked) {
+                if (blockfall::uiMainMenuMarathonHit(uiInput.mouseX, uiInput.mouseY)) {
+                    ui.mainMenuIndex = 0;
+                    game.start(blockfall::GameMode::Marathon);
+                    clearPending(pending);
+                    previousState = game.state();
+                } else if (blockfall::uiMainMenuSprintHit(uiInput.mouseX, uiInput.mouseY)) {
+                    ui.mainMenuIndex = 1;
+                    game.start(blockfall::GameMode::Sprint);
+                    clearPending(pending);
+                    previousState = game.state();
+                }
+            } else if (uiInput.confirm) {
+                const blockfall::GameMode mode = (ui.mainMenuIndex == 0)
+                                                     ? blockfall::GameMode::Marathon
+                                                     : blockfall::GameMode::Sprint;
+                game.start(mode);
+                clearPending(pending);
+                previousState = game.state();
+            } else if (uiInput.quit || uiInput.back) {
+                // Escape or Q on main menu quits.
+                shouldQuit = true;
+            }
+
+            blockfall::drawFrame(game, ui);
+            continue;
+        }
+
+        if (stateBefore == blockfall::GameState::Paused) {
+            if (uiInput.toggleSound && !ui.pauseRestartConfirm) {
+                // M toggles sound globally (also works in pause per footer/common sense)
+                ui.soundEnabled = !ui.soundEnabled;
+            }
+            if (!ui.pauseRestartConfirm) {
+                if (uiInput.up) ui.pauseIndex = (ui.pauseIndex + 3) % 4;
+                if (uiInput.down) ui.pauseIndex = (ui.pauseIndex + 1) % 4;
+                if (uiInput.mouseClicked) {
+                    for (int i = 0; i < 4; ++i) {
+                        if (blockfall::uiPauseItemHit(i, uiInput.mouseX, uiInput.mouseY)) {
+                            ui.pauseIndex = i;
+                            // activate on click
+                            uiInput.confirm = true; // reuse confirm path
+                            break;
+                        }
+                    }
+                }
+                if (uiInput.confirm) {
+                    switch (ui.pauseIndex) {
+                        case 0:  // Resume
+                            game.resume();
+                            clearPending(pending);
+                            previousState = game.state();
+                            break;
+                        case 1:  // Restart (confirm)
+                            ui.pauseRestartConfirm = true;
+                            ui.pauseRestartConfirmIndex = 1; // default No
+                            break;
+                        case 2:  // Sound
+                            ui.soundEnabled = !ui.soundEnabled;
+                            break;
+                        case 3:  // Main menu
+                            game = blockfall::Game{};
+                            ui.pauseIndex = 0;
+                            ui.pauseRestartConfirm = false;
+                            clearPending(pending);
+                            previousState = game.state();
+                            break;
+                        default:
+                            break;
+                    }
+                } else if (uiInput.back) {
+                    game.resume();
+                    clearPending(pending);
+                    previousState = game.state();
+                }
+            } else {
+                if (uiInput.up || uiInput.down) {
+                    ui.pauseRestartConfirmIndex = 1 - ui.pauseRestartConfirmIndex;
+                }
+                if (uiInput.mouseClicked) {
+                    if (blockfall::uiPauseConfirmHit(0, uiInput.mouseX, uiInput.mouseY)) {
+                        ui.pauseRestartConfirmIndex = 0;
+                        uiInput.confirm = true;
+                    } else if (blockfall::uiPauseConfirmHit(1, uiInput.mouseX, uiInput.mouseY)) {
+                        ui.pauseRestartConfirmIndex = 1;
+                        uiInput.confirm = true;
+                    }
+                }
+                if (uiInput.confirm) {
+                    if (ui.pauseRestartConfirmIndex == 0) {
+                        game.restart();
+                        ui.pauseRestartConfirm = false;
+                        ui.pauseIndex = 0;
+                        clearPending(pending);
+                        previousState = game.state();
+                    } else {
+                        ui.pauseRestartConfirm = false;
+                    }
+                } else if (uiInput.back) {
+                    ui.pauseRestartConfirm = false;
+                }
+            }
+
+            blockfall::drawFrame(game, ui);
+            continue;
+        }
+
+        if (stateBefore == blockfall::GameState::GameOver ||
+            stateBefore == blockfall::GameState::Completed) {
+            if (uiInput.toggleSound) ui.soundEnabled = !ui.soundEnabled;
+            if (uiInput.up || uiInput.down) ui.resultIndex = 1 - ui.resultIndex;
+            if (uiInput.mouseClicked) {
+                if (blockfall::uiResultItemHit(0, uiInput.mouseX, uiInput.mouseY)) {
+                    ui.resultIndex = 0;
+                    uiInput.confirm = true;
+                } else if (blockfall::uiResultItemHit(1, uiInput.mouseX, uiInput.mouseY)) {
+                    ui.resultIndex = 1;
+                    uiInput.confirm = true;
+                }
+            }
+            if (uiInput.confirm) {
+                if (ui.resultIndex == 0) {
+                    game.restart();
+                    clearPending(pending);
+                    previousState = game.state();
+                } else {
+                    game = blockfall::Game{};
+                    ui.resultIndex = 0;
+                    clearPending(pending);
+                    previousState = game.state();
+                }
+            } else if (uiInput.back) {
+                game = blockfall::Game{};
+                ui.resultIndex = 0;
+                clearPending(pending);
+                previousState = game.state();
+            }
+            blockfall::drawFrame(game, ui);
+            continue;
+        }
+
+        // Playing
         mergePressed(pending, frameInput);
         copyHeld(pending, frameInput);
 
+        if (uiInput.toggleSound) {
+            ui.soundEnabled = !ui.soundEnabled;
+        }
         if (pending.pausePressed) {
             pending.pausePressed = false;
-            if (game.state() == blockfall::GameState::Playing) {
-                game.pause();
-            } else if (game.state() == blockfall::GameState::Paused) {
-                game.resume();
-            }
+            game.pause();
+            ui.pauseIndex = 0;
+            ui.pauseRestartConfirm = false;
+            clearPending(pending);
+            previousState = game.state();
+            blockfall::drawFrame(game, ui);
+            continue;
         }
-        if (pending.restartPressed) {
-            pending.restartPressed = false;
-            if (game.state() == blockfall::GameState::GameOver ||
-                game.state() == blockfall::GameState::Completed) {
-                game.restart();
-            }
-        }
+
         if (game.state() != blockfall::GameState::Playing) {
             blockfall::clearPressedEdges(pending);
         }
@@ -80,9 +292,14 @@ int main() {
             game.update(blockfall::kFixedStepSeconds, pending);
             blockfall::clearPressedEdges(pending);
             accumulator -= blockfall::kFixedStepSeconds;
+            if (game.state() != blockfall::GameState::Playing) {
+                // Entered result state; don't leak old presses.
+                clearPending(pending);
+                break;
+            }
         }
 
-        blockfall::drawGame(game);
+        blockfall::drawFrame(game, ui);
     }
 
     blockfall::unloadRenderer();

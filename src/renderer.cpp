@@ -16,21 +16,27 @@ constexpr int kVirtualHeight = 720;
 constexpr int kCellSize = 28;
 constexpr int kBoardX = 340;
 constexpr int kBoardY = 88;
+constexpr int kVisibleRows = 20;
+constexpr int kBoardWidthPx = kCellSize * Board::width();
+constexpr int kBoardHeightPx = kCellSize * kVisibleRows;
 
-constexpr Color rgb(unsigned char r, unsigned char g, unsigned char b) {
-    return Color{r, g, b, 255};
+constexpr Color rgb(unsigned char r, unsigned char g, unsigned char b, unsigned char a = 255) {
+    return Color{r, g, b, a};
 }
 
 constexpr Color kBackground = rgb(11, 16, 32);
 constexpr Color kPanel = rgb(21, 29, 49);
+constexpr Color kPanelRaised = rgb(35, 47, 74);
 constexpr Color kBorder = rgb(53, 69, 99);
 constexpr Color kGrid = rgb(38, 51, 77);
 constexpr Color kText = rgb(237, 243, 255);
 constexpr Color kMutedText = rgb(154, 169, 197);
 constexpr Color kAccent = rgb(88, 216, 232);
+constexpr Color kAccentSoft = rgb(137, 230, 198);
 constexpr Color kDanger = rgb(255, 101, 122);
+constexpr Color kOverlay = rgb(9, 13, 26, 210);
 
-constexpr std::array<Color, 7> kPieceColors = { {
+constexpr std::array<Color, 7> kPieceColors = {{
     rgb(66, 217, 232),   // I
     rgb(244, 211, 79),   // O
     rgb(181, 140, 255),  // T
@@ -38,7 +44,26 @@ constexpr std::array<Color, 7> kPieceColors = { {
     rgb(255, 163, 77),   // L
     rgb(112, 214, 138),  // S
     rgb(255, 102, 119),  // Z
-} };
+}};
+
+struct ButtonRect {
+    Rectangle rect;
+};
+
+constexpr Rectangle kMenuMarathonRect{300, 270, 360, 72};
+constexpr Rectangle kMenuSprintRect{300, 356, 360, 72};
+
+constexpr Rectangle kPausePanelRect{300, 180, 360, 360};
+constexpr Rectangle kPauseResumeRect{340, 260, 280, 38};
+constexpr Rectangle kPauseRestartRect{340, 306, 280, 38};
+constexpr Rectangle kPauseSoundRect{340, 352, 280, 38};
+constexpr Rectangle kPauseMenuRect{340, 398, 280, 38};
+constexpr Rectangle kPauseConfirmYesRect{340, 320, 120, 36};
+constexpr Rectangle kPauseConfirmNoRect{500, 320, 120, 36};
+
+constexpr Rectangle kResultPanelRect{260, 170, 440, 360};
+constexpr Rectangle kResultRetryRect{340, 430, 120, 40};
+constexpr Rectangle kResultMenuRect{500, 430, 120, 40};
 
 Font gFont{};
 bool gFontLoaded = false;
@@ -49,74 +74,113 @@ Color colorForType(PieceType type) {
 }
 
 Color colorForCell(Board::Cell cell) {
-    if (cell == Board::kEmpty || cell > static_cast<Board::Cell>(kPieceColors.size())) {
-        return kGrid;
-    }
-    return colorForType(static_cast<PieceType>(cell - 1));
+    return kPieceColors[static_cast<std::size_t>(cell - 1)];
 }
 
 void drawText(const char* text, int x, int y, int fontSize, Color color) {
     if (gFontLoaded) {
-        DrawTextEx(gFont, text, Vector2{static_cast<float>(x), static_cast<float>(y)},
+        DrawTextEx(gFont, text, {static_cast<float>(x), static_cast<float>(y)},
                    static_cast<float>(fontSize), 1.0f, color);
     } else {
         DrawText(text, x, y, fontSize, color);
     }
 }
 
-void drawCell(int x, int y, Color color) {
-    DrawRectangle(x + 1, y + 1, kCellSize - 2, kCellSize - 2, color);
-    DrawRectangleLines(x, y, kCellSize, kCellSize, kGrid);
+int measureTextWidth(const char* text, int fontSize) {
+    if (gFontLoaded) {
+        return static_cast<int>(MeasureTextEx(gFont, text, static_cast<float>(fontSize), 1.0f).x);
+    }
+    return MeasureText(text, fontSize);
 }
 
-void drawPreviewCell(int x, int y, int size, Color color) {
-    DrawRectangle(x + 1, y + 1, size - 2, size - 2, color);
-    DrawRectangleLines(x, y, size, size, kGrid);
+void drawTextCentered(const char* text, Rectangle bounds, int fontSize, Color color) {
+    const int width = measureTextWidth(text, fontSize);
+    const int x = static_cast<int>(bounds.x + (bounds.width - static_cast<float>(width)) / 2.0f);
+    const int y = static_cast<int>(bounds.y + (bounds.height - static_cast<float>(fontSize)) / 2.0f);
+    drawText(text, x, y, fontSize, color);
+}
+
+void drawPanel(Rectangle bounds, Color fill = kPanel) {
+    DrawRectangleRec(bounds, fill);
+    DrawRectangleLinesEx(bounds, 2, kBorder);
+}
+
+bool pointInRect(int x, int y, Rectangle rect) {
+    return x >= static_cast<int>(rect.x) && x < static_cast<int>(rect.x + rect.width) &&
+           y >= static_cast<int>(rect.y) && y < static_cast<int>(rect.y + rect.height);
+}
+
+void drawButton(Rectangle rect, const char* label, bool selected, bool accent = false) {
+    const Color fill = selected ? kPanelRaised : kPanel;
+    const Color border = selected ? (accent ? kAccentSoft : kAccent) : kBorder;
+    DrawRectangleRec(rect, fill);
+    DrawRectangleLinesEx(rect, selected ? 3.0f : 2.0f, border);
+    if (selected) {
+        drawText(">", static_cast<int>(rect.x) + 10, static_cast<int>(rect.y) + 10, 18, kAccent);
+    }
+    drawText(label, static_cast<int>(rect.x) + 34, static_cast<int>(rect.y) + 10, 18, kText);
+}
+
+void drawCell(int x, int y, Color fill, bool ghost = false) {
+    DrawRectangle(x + 1, y + 1, kCellSize - 2, kCellSize - 2, fill);
+    if (!ghost) {
+        DrawRectangle(x + 3, y + 3, kCellSize - 6, 4, Fade(RAYWHITE, 0.18f));
+    }
+    DrawRectangleLines(x + 1, y + 1, kCellSize - 2, kCellSize - 2,
+                       ghost ? Fade(kMutedText, 0.45f) : kBorder);
 }
 
 void drawPiecePreview(PieceType type, int centerX, int centerY, int cellSize, Color color) {
-    const PieceCells cells = localCells(type, Rotation::Spawn);
-    int minX = cells[0].x;
-    int maxX = cells[0].x;
-    int minY = cells[0].y;
-    int maxY = cells[0].y;
-    for (const Position& cell : cells) {
-        minX = std::min(minX, cell.x);
-        maxX = std::max(maxX, cell.x);
-        minY = std::min(minY, cell.y);
-        maxY = std::max(maxY, cell.y);
-    }
-
-    const int width = (maxX - minX + 1) * cellSize;
-    const int height = (maxY - minY + 1) * cellSize;
-    const int originX = centerX - width / 2 - minX * cellSize;
-    const int originY = centerY - height / 2 - minY * cellSize;
-    for (const Position& cell : cells) {
-        drawPreviewCell(originX + cell.x * cellSize, originY + cell.y * cellSize, cellSize, color);
+    const PieceCells offsets = localCells(type, Rotation::Spawn);
+    for (const Position& offset : offsets) {
+        const int x = centerX + (offset.x - 2) * cellSize;
+        const int y = centerY + (offset.y - 1) * cellSize;
+        DrawRectangle(x + 1, y + 1, cellSize - 2, cellSize - 2, color);
+        DrawRectangleLines(x + 1, y + 1, cellSize - 2, cellSize - 2, kBorder);
     }
 }
 
-void drawBoardPiece(const Piece& piece, Color color) {
-    for (const Position& cell : boardCells(piece)) {
-        if (cell.y < kHiddenRows || cell.y >= Board::height()) {
+void drawBoardPiece(const Piece& piece, Color color, bool ghost = false) {
+    const PieceCells cells = boardCells(piece);
+    for (const Position& cell : cells) {
+        if (cell.y < kHiddenRows) {
             continue;
         }
-        drawCell(kBoardX + cell.x * kCellSize, kBoardY + (cell.y - kHiddenRows) * kCellSize,
-                 color);
+        const int screenX = kBoardX + cell.x * kCellSize;
+        const int screenY = kBoardY + (cell.y - kHiddenRows) * kCellSize;
+        drawCell(screenX, screenY, color, ghost);
     }
 }
 
-void drawBoard(const Game& game) {
-    DrawRectangleLinesEx(Rectangle{332, 78, 296, 580}, 2, kBorder);
-    DrawRectangle(kBoardX, kBoardY, kCellSize * kBoardWidth, kCellSize * kVisibleRows, kPanel);
+const char* modeName(GameMode mode) {
+    return mode == GameMode::Marathon ? "MARATHON" : "SPRINT";
+}
 
-    for (int row = 0; row < kVisibleRows; ++row) {
-        for (int col = 0; col < kBoardWidth; ++col) {
-            DrawRectangleLines(kBoardX + col * kCellSize, kBoardY + row * kCellSize, kCellSize,
-                               kCellSize, kGrid);
+void formatTime(char* out, std::size_t size, double seconds) {
+    const int totalTenths = static_cast<int>(seconds * 10.0);
+    const int minutes = totalTenths / 600;
+    const int secs = (totalTenths / 10) % 60;
+    const int tenths = totalTenths % 10;
+    std::snprintf(out, size, "%02d:%02d.%d", minutes, secs, tenths);
+}
+
+void drawBoardFrame() {
+    DrawRectangle(kBoardX - 2, kBoardY - 2, kBoardWidthPx + 4, kBoardHeightPx + 4, kPanel);
+    DrawRectangleLinesEx(
+        Rectangle{static_cast<float>(kBoardX - 2), static_cast<float>(kBoardY - 2),
+                  static_cast<float>(kBoardWidthPx + 4), static_cast<float>(kBoardHeightPx + 4)},
+        2, kBorder);
+
+    for (int y = 0; y < kVisibleRows; ++y) {
+        for (int x = 0; x < Board::width(); ++x) {
+            const int px = kBoardX + x * kCellSize;
+            const int py = kBoardY + y * kCellSize;
+            DrawRectangleLines(px, py, kCellSize, kCellSize, kGrid);
         }
     }
+}
 
+void drawLockedAndActive(const Game& game) {
     for (int boardY = kHiddenRows; boardY < Board::height(); ++boardY) {
         const int screenY = kBoardY + (boardY - kHiddenRows) * kCellSize;
         for (int x = 0; x < Board::width(); ++x) {
@@ -128,15 +192,15 @@ void drawBoard(const Game& game) {
     }
 
     const Piece& active = game.activePiece();
-    drawBoardPiece(game.ghostPiece(), Fade(colorForType(active.type), 0.28f));
-    drawBoardPiece(active, colorForType(active.type));
+    drawBoardPiece(game.ghostPiece(), Fade(colorForType(active.type), 0.28f), true);
+    drawBoardPiece(active, colorForType(active.type), false);
 }
-
-void drawHud(const Game& game) {
+void drawGameplayHud(const Game& game, const UiViewState& ui) {
     drawText("BLOCKFALL", 40, 26, 28, kText);
-    drawText(game.mode() == GameMode::Marathon ? "MARATHON" : "SPRINT", 410, 32, 20, kAccent);
+    drawText(modeName(game.mode()), 410, 32, 20, kAccent);
 
-    DrawRectangleLinesEx(Rectangle{112, 112, 164, 128}, 2, kBorder);
+    // Hold panel
+    drawPanel(Rectangle{112, 112, 164, 128});
     drawText("HOLD", 128, 124, 18, kMutedText);
     const auto held = game.heldPiece();
     if (!held) {
@@ -147,116 +211,283 @@ void drawHud(const Game& game) {
         drawPiecePreview(*held, 194, 186, 18, heldColor);
     }
     if (!game.holdAvailable()) {
-        drawText("USED", 232, 124, 14, kMutedText);
+        drawText("USED", 170, 214, 14, kDanger);
     }
 
-    DrawRectangleLinesEx(Rectangle{112, 258, 164, 232}, 2, kBorder);
-    drawText("CONTROLS", 128, 272, 18, kMutedText);
-    drawText("LEFT/RIGHT MOVE", 128, 312, 14, kMutedText);
-    drawText("DOWN SOFT DROP", 128, 340, 14, kMutedText);
-    drawText("SPACE HARD DROP", 128, 368, 14, kMutedText);
-    drawText("UP/X CW ROTATE", 128, 396, 14, kMutedText);
-    drawText("Z CCW ROTATE", 128, 424, 14, kMutedText);
-    drawText("C/SHIFT HOLD", 128, 452, 14, kMutedText);
+    // Controls panel
+    drawPanel(Rectangle{112, 264, 164, 220});
+    drawText("CONTROLS", 128, 276, 18, kMutedText);
+    drawText("MOVE  A/D", 128, 308, 14, kText);
+    drawText("ROT   Z/X", 128, 330, 14, kText);
+    drawText("DROP  S/SPC", 128, 352, 14, kText);
+    drawText("HOLD  C", 128, 374, 14, kText);
+    drawText("PAUSE P/ESC", 128, 396, 14, kText);
+    drawText("SOUND M", 128, 418, 14, kText);
+    drawText(ui.soundEnabled ? "ON" : "OFF", 128, 448, 16,
+             ui.soundEnabled ? kAccentSoft : kDanger);
 
-    DrawRectangleLinesEx(Rectangle{684, 112, 164, 258}, 2, kBorder);
+    // Next panel
+    drawPanel(Rectangle{684, 112, 164, 258});
     drawText("NEXT", 700, 124, 18, kMutedText);
     const auto preview = game.queue().preview();
     for (std::size_t i = 0; i < preview.size(); ++i) {
-        const Color previewColor = i == 0 ? colorForType(preview[i])
-                                          : Fade(colorForType(preview[i]), 0.82f);
-        drawPiecePreview(preview[i], 766, 174 + static_cast<int>(i) * 38, 14, previewColor);
+        drawPiecePreview(preview[i], 766, 176 + static_cast<int>(i) * 42, 16,
+                         colorForType(preview[i]));
     }
 
-    DrawRectangleLinesEx(Rectangle{684, 390, 164, 200}, 2, kBorder);
+    // Stats panel
+    drawPanel(Rectangle{684, 390, 164, 210});
     const GameStats& stats = game.stats();
     char line[64] = {};
     std::snprintf(line, sizeof(line), "SCORE %d", stats.score);
     drawText(line, 700, 410, 18, kText);
     std::snprintf(line, sizeof(line), "LEVEL %d", stats.level);
-    drawText(line, 700, 452, 18, kText);
+    drawText(line, 700, 446, 18, kText);
     if (game.mode() == GameMode::Sprint) {
         std::snprintf(line, sizeof(line), "LINES %d/40", game.displayLines());
     } else {
         std::snprintf(line, sizeof(line), "LINES %d", stats.lines);
     }
-    drawText(line, 700, 494, 18, kText);
+    drawText(line, 700, 482, 18, kText);
     if (game.mode() == GameMode::Sprint) {
-        const int totalTenths = static_cast<int>(game.elapsedSeconds() * 10.0);
-        const int minutes = totalTenths / 600;
-        const int seconds = (totalTenths / 10) % 60;
-        const int tenths = totalTenths % 10;
-        std::snprintf(line, sizeof(line), "TIME %02d:%02d.%d", minutes, seconds, tenths);
-        drawText(line, 700, 536, 18, kText);
+        char timeBuf[32] = {};
+        formatTime(timeBuf, sizeof(timeBuf), game.elapsedSeconds());
+        std::snprintf(line, sizeof(line), "TIME %s", timeBuf);
+        drawText(line, 700, 518, 16, kText);
+        if (ui.hasBestSprintTime) {
+            formatTime(timeBuf, sizeof(timeBuf), static_cast<double>(ui.bestSprintTimeMs) / 1000.0);
+            std::snprintf(line, sizeof(line), "BEST %s", timeBuf);
+            drawText(line, 700, 548, 14, kMutedText);
+        } else {
+            drawText("BEST --:--.-", 700, 548, 14, kMutedText);
+        }
+    } else {
+        std::snprintf(line, sizeof(line), "BEST %d", ui.bestMarathonScore);
+        drawText(line, 700, 518, 16, kMutedText);
     }
 
     if (game.state() == GameState::Paused) {
         drawText("P / ESC RESUME", 40, 676, 16, kMutedText);
     } else if (game.state() == GameState::GameOver || game.state() == GameState::Completed) {
-        drawText("R RESTART", 40, 676, 16, kMutedText);
+        drawText("ENTER SELECT  R RETRY  ESC MENU", 40, 676, 16, kMutedText);
     } else {
         drawText("P / ESC PAUSE", 40, 676, 16, kMutedText);
     }
 }
 
-void drawOverlay(const Game& game) {
-    if (game.state() == GameState::Paused) {
-        DrawRectangle(kBoardX, kBoardY, kCellSize * kBoardWidth, kCellSize * kVisibleRows,
-                      Fade(kBackground, 0.82f));
-        drawText("PAUSED", 392, 350, 32, kAccent);
-        drawText("P / ESC TO RESUME", 372, 392, 16, kText);
-        return;
+void drawMainMenu(const Game& /*game*/, const UiViewState& ui) {
+    drawTextCentered("B L O C K F A L L", Rectangle{0, 70, kVirtualWidth, 50}, 44, kText);
+    drawTextCentered("RETRO BLOCK PUZZLE / ARCADE", Rectangle{0, 126, kVirtualWidth, 24}, 16,
+                     kMutedText);
+
+    drawButton(kMenuMarathonRect, "MARATHON  - Endless play; chase your high score",
+               ui.mainMenuIndex == 0);
+    drawButton(kMenuSprintRect, "SPRINT    - Clear 40 lines as fast as possible",
+               ui.mainMenuIndex == 1);
+
+    // Records
+    drawPanel(Rectangle{260, 470, 190, 70});
+    drawText("MARATHON BEST", 276, 480, 14, kMutedText);
+    char buf[64] = {};
+    std::snprintf(buf, sizeof(buf), "%09d", ui.bestMarathonScore);
+    drawText(buf, 292, 504, 22, kText);
+
+    drawPanel(Rectangle{510, 470, 190, 70});
+    drawText("SPRINT BEST", 526, 480, 14, kMutedText);
+    if (ui.hasBestSprintTime) {
+        char timeBuf[32] = {};
+        formatTime(timeBuf, sizeof(timeBuf), static_cast<double>(ui.bestSprintTimeMs) / 1000.0);
+        drawText(timeBuf, 548, 504, 22, kText);
+    } else {
+        drawText("--:--.-", 562, 504, 22, kMutedText);
     }
-    if (game.state() == GameState::GameOver) {
-        DrawRectangle(kBoardX, kBoardY, kCellSize * kBoardWidth, kCellSize * kVisibleRows,
-                      Fade(kBackground, 0.82f));
-        drawText("GAME OVER", 374, 350, 32, kDanger);
-        drawText("PRESS R TO RESTART", 360, 392, 16, kText);
-        return;
-    }
-    if (game.state() == GameState::Completed) {
-        DrawRectangle(kBoardX, kBoardY, kCellSize * kBoardWidth, kCellSize * kVisibleRows,
-                      Fade(kBackground, 0.82f));
-        drawText("COMPLETED", 378, 350, 32, kAccent);
-        drawText("PRESS R TO RESTART", 360, 392, 16, kText);
+
+    char sound[64] = {};
+    std::snprintf(sound, sizeof(sound), "M SOUND: %s", ui.soundEnabled ? "ON" : "OFF");
+    drawTextCentered("UP/DOWN SELECT    ENTER START", Rectangle{0, 590, kVirtualWidth, 20}, 16,
+                     kMutedText);
+    drawTextCentered(sound, Rectangle{0, 618, kVirtualWidth, 20}, 14,
+                     ui.soundEnabled ? kAccentSoft : kDanger);
+    drawTextCentered("ESC / Q QUIT", Rectangle{0, 644, kVirtualWidth, 20}, 14, kMutedText);
+}
+
+void drawPauseOverlay(const UiViewState& ui) {
+    DrawRectangle(0, 0, kVirtualWidth, kVirtualHeight, kOverlay);
+    drawPanel(kPausePanelRect, rgb(24, 33, 56, 245));
+    drawTextCentered("PAUSED", Rectangle{kPausePanelRect.x, kPausePanelRect.y + 18,
+                                          kPausePanelRect.width, 40},
+                     34, kAccent);
+
+    if (!ui.pauseRestartConfirm) {
+        drawButton(kPauseResumeRect, "RESUME", ui.pauseIndex == 0);
+        drawButton(kPauseRestartRect, "RESTART", ui.pauseIndex == 1);
+        char soundLabel[32] = {};
+        std::snprintf(soundLabel, sizeof(soundLabel), "SOUND: %s", ui.soundEnabled ? "ON" : "OFF");
+        drawButton(kPauseSoundRect, soundLabel, ui.pauseIndex == 2);
+        drawButton(kPauseMenuRect, "MAIN MENU", ui.pauseIndex == 3);
+        drawTextCentered("ENTER SELECT   ESC BACK", Rectangle{kPausePanelRect.x, 490, kPausePanelRect.width, 20},
+                         14, kMutedText);
+    } else {
+        drawTextCentered("RESTART CURRENT RUN?", Rectangle{kPausePanelRect.x, 270, kPausePanelRect.width, 24},
+                         20, kText);
+        drawTextCentered("This discards the current run.", Rectangle{kPausePanelRect.x, 296, kPausePanelRect.width, 20},
+                         14, kMutedText);
+        const bool yesSel = ui.pauseRestartConfirmIndex == 0;
+        const bool noSel = ui.pauseRestartConfirmIndex == 1;
+        DrawRectangleRec(kPauseConfirmYesRect, yesSel ? kPanelRaised : kPanel);
+        DrawRectangleLinesEx(kPauseConfirmYesRect, yesSel ? 3.0f : 2.0f, yesSel ? kDanger : kBorder);
+        drawTextCentered("YES", kPauseConfirmYesRect, 18, kText);
+        DrawRectangleRec(kPauseConfirmNoRect, noSel ? kPanelRaised : kPanel);
+        DrawRectangleLinesEx(kPauseConfirmNoRect, noSel ? 3.0f : 2.0f, noSel ? kAccent : kBorder);
+        drawTextCentered("NO", kPauseConfirmNoRect, 18, kText);
+        drawTextCentered("ENTER CONFIRM   ESC CANCEL", Rectangle{kPausePanelRect.x, 490, kPausePanelRect.width, 20},
+                         14, kMutedText);
     }
 }
 
-void drawScene(const Game& game) {
-    ClearBackground(kBackground);
-    drawBoard(game);
-    drawHud(game);
-    drawOverlay(game);
+void drawResultOverlay(const Game& game, const UiViewState& ui) {
+    DrawRectangle(kBoardX, kBoardY, kBoardWidthPx, kBoardHeightPx, Fade(kBackground, 0.70f));
+    drawPanel(kResultPanelRect, rgb(24, 33, 56, 245));
+
+    const bool sprint = game.mode() == GameMode::Sprint;
+    const bool success = game.state() == GameState::Completed;
+    const char* title = success ? "SPRINT COMPLETE" : "GAME OVER";
+    const Color titleColor = success ? kAccentSoft : kDanger;
+    drawTextCentered(title, Rectangle{kResultPanelRect.x, kResultPanelRect.y + 20, kResultPanelRect.width, 38},
+                     34, titleColor);
+
+    char line[96] = {};
+    int y = 250;
+    if (!sprint) {
+        std::snprintf(line, sizeof(line), "SCORE      %d", game.stats().score);
+        drawText(line, 320, y, 20, kText); y += 34;
+        std::snprintf(line, sizeof(line), "LEVEL      %d", game.stats().level);
+        drawText(line, 320, y, 20, kText); y += 34;
+        std::snprintf(line, sizeof(line), "LINES      %d", game.stats().lines);
+        drawText(line, 320, y, 20, kText); y += 34;
+        std::snprintf(line, sizeof(line), "BEST       %d", ui.bestMarathonScore);
+        drawText(line, 320, y, 20, kMutedText); y += 34;
+    } else if (success) {
+        char timeBuf[32] = {};
+        formatTime(timeBuf, sizeof(timeBuf), game.elapsedSeconds());
+        std::snprintf(line, sizeof(line), "TIME       %s", timeBuf);
+        drawText(line, 320, y, 22, kText); y += 36;
+        drawText("LINES      40 / 40", 320, y, 20, kText); y += 34;
+        std::snprintf(line, sizeof(line), "SCORE      %d", game.stats().score);
+        drawText(line, 320, y, 18, kMutedText); y += 30;
+        if (ui.hasBestSprintTime) {
+            formatTime(timeBuf, sizeof(timeBuf), static_cast<double>(ui.bestSprintTimeMs) / 1000.0);
+            std::snprintf(line, sizeof(line), "BEST       %s", timeBuf);
+        } else {
+            std::snprintf(line, sizeof(line), "BEST       --:--.-");
+        }
+        drawText(line, 320, y, 18, kMutedText); y += 30;
+    } else {
+        std::snprintf(line, sizeof(line), "LINES      %d / 40", game.displayLines());
+        drawText(line, 320, y, 20, kText); y += 34;
+        char timeBuf[32] = {};
+        formatTime(timeBuf, sizeof(timeBuf), game.elapsedSeconds());
+        std::snprintf(line, sizeof(line), "TIME       %s", timeBuf);
+        drawText(line, 320, y, 20, kText); y += 34;
+        std::snprintf(line, sizeof(line), "SCORE      %d", game.stats().score);
+        drawText(line, 320, y, 20, kMutedText); y += 34;
+    }
+
+    if (ui.newRecord) {
+        drawText("NEW RECORD!", 560, 250, 20, kAccentSoft);
+    }
+
+    drawButton(kResultRetryRect, "RETRY", ui.resultIndex == 0);
+    drawButton(kResultMenuRect, "MAIN MENU", ui.resultIndex == 1);
+    // Adjust labels inside smaller buttons
+    // (drawButton draws at fixed x+34; for compact buttons override with centered text)
+    // Redraw compact button labels cleanly:
+    DrawRectangleRec(kResultRetryRect, ui.resultIndex == 0 ? kPanelRaised : kPanel);
+    DrawRectangleLinesEx(kResultRetryRect, ui.resultIndex == 0 ? 3.0f : 2.0f, ui.resultIndex == 0 ? kAccent : kBorder);
+    if (ui.resultIndex == 0) drawText(">", static_cast<int>(kResultRetryRect.x) + 8, static_cast<int>(kResultRetryRect.y) + 11, 16, kAccent);
+    drawTextCentered("RETRY", kResultRetryRect, 16, kText);
+
+    DrawRectangleRec(kResultMenuRect, ui.resultIndex == 1 ? kPanelRaised : kPanel);
+    DrawRectangleLinesEx(kResultMenuRect, ui.resultIndex == 1 ? 3.0f : 2.0f, ui.resultIndex == 1 ? kAccent : kBorder);
+    if (ui.resultIndex == 1) drawText(">", static_cast<int>(kResultMenuRect.x) + 8, static_cast<int>(kResultMenuRect.y) + 11, 16, kAccent);
+    drawTextCentered("MENU", kResultMenuRect, 16, kText);
+
+    drawTextCentered("ENTER SELECT   ESC MENU", Rectangle{kResultPanelRect.x, 486, kResultPanelRect.width, 20},
+                     14, kMutedText);
 }
 
 }  // namespace
 
-void loadRenderer() {
-    gFont = LoadFont("assets/fonts/KenneyPixel.ttf");
-    gFontLoaded = gFont.texture.id != 0;
-    gVirtualTarget = LoadRenderTexture(kVirtualWidth, kVirtualHeight);
+bool uiMainMenuMarathonHit(int x, int y) { return pointInRect(x, y, kMenuMarathonRect); }
+bool uiMainMenuSprintHit(int x, int y) { return pointInRect(x, y, kMenuSprintRect); }
+bool uiPauseItemHit(int index, int x, int y) {
+    switch (index) {
+        case 0: return pointInRect(x, y, kPauseResumeRect);
+        case 1: return pointInRect(x, y, kPauseRestartRect);
+        case 2: return pointInRect(x, y, kPauseSoundRect);
+        case 3: return pointInRect(x, y, kPauseMenuRect);
+        default: return false;
+    }
+}
+bool uiPauseConfirmHit(int index, int x, int y) {
+    if (index == 0) return pointInRect(x, y, kPauseConfirmYesRect);
+    if (index == 1) return pointInRect(x, y, kPauseConfirmNoRect);
+    return false;
+}
+bool uiResultItemHit(int index, int x, int y) {
+    if (index == 0) return pointInRect(x, y, kResultRetryRect);
+    if (index == 1) return pointInRect(x, y, kResultMenuRect);
+    return false;
 }
 
-void drawGame(const Game& game) {
+void loadRenderer() {
+    if (gVirtualTarget.texture.id == 0) {
+        gVirtualTarget = LoadRenderTexture(kVirtualWidth, kVirtualHeight);
+        SetTextureFilter(gVirtualTarget.texture, TEXTURE_FILTER_POINT);
+    }
+    const char* fontPath = "assets/fonts/PressStart2P.ttf";
+    if (FileExists(fontPath)) {
+        gFont = LoadFont(fontPath);
+        gFontLoaded = gFont.texture.id != 0;
+    }
+}
+
+void drawFrame(const Game& game, const UiViewState& ui) {
+    const int screenWidth = GetScreenWidth();
+    const int screenHeight = GetScreenHeight();
+    const float scale = std::min(static_cast<float>(screenWidth) / static_cast<float>(kVirtualWidth),
+                                 static_cast<float>(screenHeight) / static_cast<float>(kVirtualHeight));
+    const float viewportWidth = static_cast<float>(kVirtualWidth) * scale;
+    const float viewportHeight = static_cast<float>(kVirtualHeight) * scale;
+    const float offsetX = (static_cast<float>(screenWidth) - viewportWidth) * 0.5f;
+    const float offsetY = (static_cast<float>(screenHeight) - viewportHeight) * 0.5f;
+
     BeginTextureMode(gVirtualTarget);
-    drawScene(game);
+    ClearBackground(kBackground);
+
+    if (game.state() == GameState::MainMenu) {
+        drawMainMenu(game, ui);
+    } else {
+        drawBoardFrame();
+        drawLockedAndActive(game);
+        drawGameplayHud(game, ui);
+
+        if (game.state() == GameState::Paused) {
+            // Keep board visible but dimmed behind pause panel.
+            DrawRectangle(kBoardX, kBoardY, kBoardWidthPx, kBoardHeightPx, Fade(kBackground, 0.35f));
+            drawPauseOverlay(ui);
+        } else if (game.state() == GameState::GameOver || game.state() == GameState::Completed) {
+            drawResultOverlay(game, ui);
+        }
+    }
+
     EndTextureMode();
 
     BeginDrawing();
-    ClearBackground(kBackground);
-
-    const float screenWidth = static_cast<float>(GetScreenWidth());
-    const float screenHeight = static_cast<float>(GetScreenHeight());
-    const float scale = std::min(screenWidth / static_cast<float>(kVirtualWidth),
-                                 screenHeight / static_cast<float>(kVirtualHeight));
-    const float viewportWidth = static_cast<float>(kVirtualWidth) * scale;
-    const float viewportHeight = static_cast<float>(kVirtualHeight) * scale;
-    const float offsetX = (screenWidth - viewportWidth) * 0.5f;
-    const float offsetY = (screenHeight - viewportHeight) * 0.5f;
-
+    ClearBackground(BLACK);
     DrawTexturePro(gVirtualTarget.texture,
-                   Rectangle{0.0f, 0.0f, static_cast<float>(kVirtualWidth),
-                             -static_cast<float>(kVirtualHeight)},
+                   Rectangle{0.0f, 0.0f, static_cast<float>(gVirtualTarget.texture.width),
+                             -static_cast<float>(gVirtualTarget.texture.height)},
                    Rectangle{offsetX, offsetY, viewportWidth, viewportHeight},
                    Vector2{0.0f, 0.0f}, 0.0f, WHITE);
     EndDrawing();
@@ -269,6 +500,7 @@ void unloadRenderer() {
     }
     if (gVirtualTarget.texture.id != 0) {
         UnloadRenderTexture(gVirtualTarget);
+        gVirtualTarget = {};
     }
 }
 
