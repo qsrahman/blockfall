@@ -5,25 +5,24 @@ Every third-party asset must have a clear source and license.
 
 ## Font
 
-| File | Source asset | Author | Source | License | Notes |
+| File | Source | Author | Source URL | License | Notes |
 |---|---|---|---|---|---|
-| `fonts/KenneyPixel.ttf` | Kenney Fonts pack (`Fonts/Kenney Pixel.ttf`) | Kenney (www.kenney.nl) | https://kenney.nl/assets/kenney-fonts | CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/) | Pixel/arcade display font used for UI text. |
+| `fonts/PressStart2P-Regular.ttf` | Press Start 2P | CodeMan38 / Press Start 2P Project Authors (cody@zone38.net) | https://fonts.google.com/specimen/Press+Start+2P | SIL Open Font License 1.1 (`fonts/OFL-PressStart2P.txt`, https://scripts.sil.org/OFL) | Readable arcade/pixel display font used for UI text. Reserved font name: "Press Start 2P". |
 
 ## Sound effects (SFX only, v1)
 
-Selected/renamed from **Kenney Interface Sounds** (100-sound pack). No background music is bundled.
+These SFX are original WAV effects generated for Blockfall (no third-party audio samples). They may be redistributed with this project.
 
-| File | Original file (Kenney Interface Sounds) | Author | Source | License | Intended use |
-|---|---|---|---|---|---|
-| `sounds/rotate.ogg` | `Audio/click_001.ogg` | Kenney (www.kenney.nl) | https://kenney.nl/assets/interface-sounds | CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/) | Piece rotate |
-| `sounds/lock.ogg` | `Audio/drop_002.ogg` | Kenney (www.kenney.nl) | https://kenney.nl/assets/interface-sounds | CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/) | Piece lock/place |
-| `sounds/line-clear.ogg` | `Audio/confirmation_002.ogg` | Kenney (www.kenney.nl) | https://kenney.nl/assets/interface-sounds | CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/) | Line clear (single/double/triple) |
-| `sounds/tetris-clear.ogg` | `Audio/confirmation_001.ogg` | Kenney (www.kenney.nl) | https://kenney.nl/assets/interface-sounds | CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/) | Tetris / 4-line clear |
-| `sounds/level-up.ogg` | `Audio/select_006.ogg` | Kenney (www.kenney.nl) | https://kenney.nl/assets/interface-sounds | CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/) | Level up |
-| `sounds/game-over.ogg` | `Audio/minimize_008.ogg` | Kenney (www.kenney.nl) | https://kenney.nl/assets/interface-sounds | CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/) | Game over / top-out |
-| `sounds/sprint-complete.ogg` | `Audio/maximize_006.ogg` | Kenney (www.kenney.nl) | https://kenney.nl/assets/interface-sounds | CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/) | Sprint 40-line completion |
+| File | Source | License | Intended use |
+|---|---|---|---|
+| `sounds/rotate.wav` | Generated for Blockfall (synthesized tone) | Original project asset (redistributable with project) | Piece rotate |
+| `sounds/lock.wav` | Generated for Blockfall (synthesized tone) | Original project asset (redistributable with project) | Piece lock/place |
+| `sounds/line-clear.wav` | Generated for Blockfall (synthesized tone) | Original project asset (redistributable with project) | Line clear (single/double/triple) |
+| `sounds/tetris-clear.wav` | Generated for Blockfall (synthesized tone) | Original project asset (redistributable with project) | Tetris / 4-line clear |
+| `sounds/level-up.wav` | Generated for Blockfall (synthesized tone) | Original project asset (redistributable with project) | Level up |
+| `sounds/game-over.wav` | Generated for Blockfall (synthesized tone) | Original project asset (redistributable with project) | Game over / top-out |
+| `sounds/sprint-complete.wav` | Generated for Blockfall (synthesized tone) | Original project asset (redistributable with project) | Sprint 40-line completion |
 
 ## Notes
-- Both packs are published by Kenney under CC0 1.0 (public domain dedication). Attribution is appreciated but not required.
 - The game must start with safe fallbacks if a font or sound file is missing (per `SPECS.md`).
 - Do not add assets with unclear redistribution rights.

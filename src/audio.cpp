@@ -49,13 +49,13 @@ void AudioManager::load() {
     if (ready_) {
         SetMasterVolume(enabled_ ? 1.0f : 0.0f);
     }
-    gRotate = loadSoundIfPresent("assets/sounds/rotate.ogg");
-    gLock = loadSoundIfPresent("assets/sounds/lock.ogg");
-    gLineClear = loadSoundIfPresent("assets/sounds/line-clear.ogg");
-    gTetrisClear = loadSoundIfPresent("assets/sounds/tetris-clear.ogg");
-    gLevelUp = loadSoundIfPresent("assets/sounds/level-up.ogg");
-    gGameOver = loadSoundIfPresent("assets/sounds/game-over.ogg");
-    gSprintComplete = loadSoundIfPresent("assets/sounds/sprint-complete.ogg");
+    gRotate = loadSoundIfPresent("assets/sounds/rotate.wav");
+    gLock = loadSoundIfPresent("assets/sounds/lock.wav");
+    gLineClear = loadSoundIfPresent("assets/sounds/line-clear.wav");
+    gTetrisClear = loadSoundIfPresent("assets/sounds/tetris-clear.wav");
+    gLevelUp = loadSoundIfPresent("assets/sounds/level-up.wav");
+    gGameOver = loadSoundIfPresent("assets/sounds/game-over.wav");
+    gSprintComplete = loadSoundIfPresent("assets/sounds/sprint-complete.wav");
 }
 
 void AudioManager::unload() {

@@ -24,7 +24,7 @@ Suggested slice size:
 - Prefer several small PR-sized changes over one “big bang” implementation.
 
 ## Locked decisions
-- **Assets:** Bundle redistributable **CC0/free** pixel font + SFX under `assets/`; document source/license in `assets/ASSETS.md`. Keep safe fallbacks (default font / missing audio must not crash).
+- **Assets:** Bundle redistributable font + SFX under `assets/`; document source/license in `assets/ASSETS.md`. Keep safe fallbacks (default font / missing audio must not crash).
 - **Music:** **SFX only** for v1 (no background music track/loop, no music setting required).
 - **Input:** Keyboard support is complete; add **mouse support for UI actions** (main menu, pause/result overlays, sound toggle) with visible hover/pressed/focus states. No mouse gameplay-board interaction.
 - **Platform scope:** Build and smoke-test on **macOS first**; keep CMake/code portable for later Windows/Linux validation.
@@ -214,7 +214,7 @@ Slices:
   - Main menu, pause overlay, result overlays; keyboard navigation and mouse hover/click/pressed states for UI actions.
   - Pause restart confirmation (`RESTART? YES / NO`); input-edge reset on transitions.
 - [x] **5.4 Audio (SFX only) + assets manifest**
-  - Bundle CC0 font/SFX, add `assets/ASSETS.md` with source/license.
+  - Bundle redistributable font + original SFX, add `assets/ASSETS.md` with source/license.
   - Audio load/play/mute/fallback/unload; no music.
 - [x] **5.5 Persistence + final UI polish**
   - Versioned key/value save/load/validate/atomic write in user-data dir.
@@ -239,7 +239,7 @@ Slices:
   - [x] Verify resource cleanup and save-path behavior (load/unload review, clean-exit logs, overwrite/no-temp/empty-path tests).
   - [x] Run sanitizers where practical (ASan/UBSan): core tests and app smoke pass cleanly; macOS ASan leak reporting is unavailable, so no leak verdict is claimed.
   - [x] Update `README.md` (controls, build/run/test, support status, known limitations) and confirm asset/license docs.
-  - [x] Fix renderer font path to match bundled `KenneyPixel.ttf` and remove the unimplemented `R RETRY` hint.
+  - [x] Fix renderer font path to match bundled font and remove the unimplemented `R RETRY` hint.
   - Verified 2026-12-20: v1 is release-ready on macOS; Windows/Linux remain portable/pending smoke.
 
 Post-v1 fix:

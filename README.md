@@ -65,7 +65,7 @@ Mouse clicks work for menu, pause, and result buttons. There is no mouse interac
 - Soft drop, hard drop, DAS/ARR horizontal repeat (150 ms / 30 ms), and 500 ms grounded lock delay with a 15-reset cap.
 - Line-clear, T-spin, combo, back-to-back, and level scoring; Marathon and Sprint modes.
 - 960×720 virtual viewport with 4:3 letterboxing; resizable down to an 800×600 content area.
-- SFX-only audio using bundled CC0 Kenney sounds; `M` toggles sound.
+- SFX-only audio using bundled original WAV sound effects; `M` toggles sound.
 - Local records/settings in the platform user-data directory:
   - macOS: `~/Library/Application Support/Blockfall/save.cfg`
   - Windows: `%APPDATA%/Blockfall/save.cfg`
@@ -85,5 +85,5 @@ A local tutorial project (`/Users/qsami/Projects/raylib/tetris-game-with-raylib`
 
 ## Assets and licenses
 
-- Bundled third-party assets and licenses are documented in [`assets/ASSETS.md`](assets/ASSETS.md).
+- Bundled font/SFX assets and licenses are documented in [`assets/ASSETS.md`](assets/ASSETS.md) (Press Start 2P under SIL OFL 1.1; original generated SFX).
 - The game code is licensed under the repository [`LICENSE`](LICENSE).
