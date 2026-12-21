@@ -16,7 +16,6 @@ private:
     bool hardDropDown_ = false;
     bool holdDown_ = false;
     bool pauseDown_ = false;
-    bool restartDown_ = false;
 };
 
 void clearPressedEdges(InputFrame& input);

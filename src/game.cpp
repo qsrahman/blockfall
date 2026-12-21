@@ -451,7 +451,8 @@ void Game::lockActivePiece() {
     int baseScore = tSpin.isTSpin ? tSpinBaseScore(cleared, tSpin.isMini)
                                   : lineClearBaseScore(cleared);
     const bool difficult = (cleared == 4) || (tSpin.isTSpin && !tSpin.isMini && cleared > 0);
-    if (difficult && backToBackActive_) {
+    const bool backToBackBonusApplied = difficult && backToBackActive_;
+    if (backToBackBonusApplied) {
         baseScore = (baseScore * 3) / 2;
     }
 
@@ -465,6 +466,7 @@ void Game::lockActivePiece() {
     } else {
         comboIndex_ = -1;
     }
+    stats_.combo = comboIndex_;
 
     if (difficult) {
         backToBackActive_ = true;
@@ -472,6 +474,7 @@ void Game::lockActivePiece() {
         // A normal clear (including mini T-spin line clears) breaks B2B; zero-line locks do not.
         backToBackActive_ = false;
     }
+    stats_.backToBack = backToBackActive_;
 
     stats_.lines += cleared;
     const int newLevel = levelForTotalLines(stats_.lines);
@@ -481,11 +484,11 @@ void Game::lockActivePiece() {
     lastTickEvents_.locked = true;
     lastTickEvents_.linesCleared = cleared;
     lastTickEvents_.lineClearKind = lineClearKindFor(cleared);
-    lastTickEvents_.tSpin = tSpin.isTSpin && cleared >= 0;
+    lastTickEvents_.tSpin = tSpin.isTSpin;
     lastTickEvents_.tSpinMini = tSpin.isTSpin && tSpin.isMini;
     lastTickEvents_.tetrisCleared = (cleared == 4);
     lastTickEvents_.combo = comboIndex_;
-    lastTickEvents_.backToBack = difficult && backToBackActive_;
+    lastTickEvents_.backToBack = backToBackBonusApplied;
     lastTickEvents_.levelUp = leveledUp;
 
     lastActionWasRotation_ = false;

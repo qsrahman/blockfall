@@ -19,7 +19,6 @@ void mergePressed(blockfall::InputFrame& pending, const blockfall::InputFrame& f
     pending.hardDropPressed |= frame.hardDropPressed;
     pending.holdPressed |= frame.holdPressed;
     pending.pausePressed |= frame.pausePressed;
-    pending.restartPressed |= frame.restartPressed;
 }
 
 void copyHeld(blockfall::InputFrame& pending, const blockfall::InputFrame& frame) {
@@ -68,6 +67,32 @@ UiInput pollUiInput() {
 
 void clearPending(blockfall::InputFrame& pending) {
     pending = {};
+}
+
+void resetTransientUi(blockfall::UiViewState& ui) {
+    ui.statusLine.clear();
+    ui.statusSecondsLeft = 0.0;
+    ui.levelUpSecondsLeft = 0.0;
+    ui.flashSecondsLeft = 0.0;
+    ui.flashAlpha = 0.0;
+}
+
+void beginNewRun(blockfall::Game& game, blockfall::UiViewState& ui, blockfall::GameMode mode) {
+    resetTransientUi(ui);
+    game.setRandomSeed();
+    game.start(mode);
+}
+
+void restartRun(blockfall::Game& game, blockfall::UiViewState& ui) {
+    resetTransientUi(ui);
+    game.setRandomSeed();
+    game.restart();
+}
+
+void returnToMenu(blockfall::Game& game, blockfall::UiViewState& ui) {
+    game.returnToMainMenu();
+    game.setRandomSeed();
+    resetTransientUi(ui);
 }
 
 void syncSaveFromUi(blockfall::SaveData& save, const blockfall::UiViewState& ui,
@@ -246,24 +271,12 @@ int main() {
             if (uiInput.mouseClicked) {
                 if (blockfall::uiMainMenuMarathonHit(uiInput.mouseX, uiInput.mouseY)) {
                     ui.mainMenuIndex = 0;
-                    ui.statusLine.clear();
-                    ui.statusSecondsLeft = 0.0;
-                    ui.levelUpSecondsLeft = 0.0;
-                    ui.flashSecondsLeft = 0.0;
-                    ui.flashAlpha = 0.0;
-                    game.setRandomSeed();
-                    game.start(blockfall::GameMode::Marathon);
+                    beginNewRun(game, ui, blockfall::GameMode::Marathon);
                     clearPending(pending);
                     previousState = game.state();
                 } else if (blockfall::uiMainMenuSprintHit(uiInput.mouseX, uiInput.mouseY)) {
                     ui.mainMenuIndex = 1;
-                    ui.statusLine.clear();
-                    ui.statusSecondsLeft = 0.0;
-                    ui.levelUpSecondsLeft = 0.0;
-                    ui.flashSecondsLeft = 0.0;
-                    ui.flashAlpha = 0.0;
-                    game.setRandomSeed();
-                    game.start(blockfall::GameMode::Sprint);
+                    beginNewRun(game, ui, blockfall::GameMode::Sprint);
                     clearPending(pending);
                     previousState = game.state();
                 }
@@ -271,13 +284,7 @@ int main() {
                 const blockfall::GameMode mode = (ui.mainMenuIndex == 0)
                                                      ? blockfall::GameMode::Marathon
                                                      : blockfall::GameMode::Sprint;
-                ui.statusLine.clear();
-                ui.statusSecondsLeft = 0.0;
-                ui.levelUpSecondsLeft = 0.0;
-                ui.flashSecondsLeft = 0.0;
-                ui.flashAlpha = 0.0;
-                game.setRandomSeed();
-                game.start(mode);
+                beginNewRun(game, ui, mode);
                 clearPending(pending);
                 previousState = game.state();
             } else if (uiInput.quit || uiInput.back) {
@@ -330,15 +337,9 @@ int main() {
                             syncSaveFromUi(save, ui, savePath);
                             break;
                         case 3:  // Main menu
-                            game.returnToMainMenu();
-                            game.setRandomSeed();
+                            returnToMenu(game, ui);
                             ui.pauseIndex = 0;
                             ui.pauseRestartConfirm = false;
-                            ui.statusLine.clear();
-                            ui.statusSecondsLeft = 0.0;
-                            ui.levelUpSecondsLeft = 0.0;
-                            ui.flashSecondsLeft = 0.0;
-                            ui.flashAlpha = 0.0;
                             clearPending(pending);
                             previousState = game.state();
                             break;
@@ -365,15 +366,9 @@ int main() {
                 }
                 if (uiInput.confirm) {
                     if (ui.pauseRestartConfirmIndex == 0) {
-                        game.setRandomSeed();
-                        game.restart();
+                        restartRun(game, ui);
                         ui.pauseRestartConfirm = false;
                         ui.pauseIndex = 0;
-                        ui.statusLine.clear();
-                        ui.statusSecondsLeft = 0.0;
-                        ui.levelUpSecondsLeft = 0.0;
-                        ui.flashSecondsLeft = 0.0;
-                        ui.flashAlpha = 0.0;
                         clearPending(pending);
                         previousState = game.state();
                     } else {
@@ -396,13 +391,7 @@ int main() {
                 syncSaveFromUi(save, ui, savePath);
             }
             if (uiInput.restart) {
-                game.setRandomSeed();
-                game.restart();
-                ui.statusLine.clear();
-                ui.statusSecondsLeft = 0.0;
-                ui.levelUpSecondsLeft = 0.0;
-                ui.flashSecondsLeft = 0.0;
-                ui.flashAlpha = 0.0;
+                restartRun(game, ui);
                 clearPending(pending);
                 previousState = game.state();
                 blockfall::drawFrame(game, ui);
@@ -420,36 +409,18 @@ int main() {
             }
             if (uiInput.confirm) {
                 if (ui.resultIndex == 0) {
-                    game.setRandomSeed();
-                    game.restart();
-                    ui.statusLine.clear();
-                    ui.statusSecondsLeft = 0.0;
-                    ui.levelUpSecondsLeft = 0.0;
-                    ui.flashSecondsLeft = 0.0;
-                    ui.flashAlpha = 0.0;
+                    restartRun(game, ui);
                     clearPending(pending);
                     previousState = game.state();
                 } else {
-                    game.returnToMainMenu();
-                    game.setRandomSeed();
+                    returnToMenu(game, ui);
                     ui.resultIndex = 0;
-                    ui.statusLine.clear();
-                    ui.statusSecondsLeft = 0.0;
-                    ui.levelUpSecondsLeft = 0.0;
-                    ui.flashSecondsLeft = 0.0;
-                    ui.flashAlpha = 0.0;
                     clearPending(pending);
                     previousState = game.state();
                 }
             } else if (uiInput.back) {
-                game.returnToMainMenu();
-                game.setRandomSeed();
+                returnToMenu(game, ui);
                 ui.resultIndex = 0;
-                ui.statusLine.clear();
-                ui.statusSecondsLeft = 0.0;
-                ui.levelUpSecondsLeft = 0.0;
-                ui.flashSecondsLeft = 0.0;
-                ui.flashAlpha = 0.0;
                 clearPending(pending);
                 previousState = game.state();
             }

@@ -1107,6 +1107,94 @@ void test_zero_line_lock_resets_combo() {
     BF_TEST_EQ(game.stats().score, 200);
 }
 
+
+void test_line_clear_events_expose_kind_combo_and_tspin() {
+    Game game(GameRules{}, 930u);
+    game.start(GameMode::Marathon);
+
+    // Single clear.
+    for (int x = 0; x < Board::width(); ++x) {
+        const bool pieceCell = (x >= 3 && x <= 6);
+        GameTestAccess::setBoardCell(game, x, 21,
+                                     pieceCell ? Board::kEmpty : blockfall::cellFor(PieceType::J));
+    }
+    setPlaceableActivePiece(game, Piece{PieceType::I, Rotation::Spawn, Position{3, 20}});
+    GameTestAccess::setScore(game, 0);
+    GameTestAccess::setLevel(game, 1);
+    GameTestAccess::lockActivePiece(game);
+
+    const auto& ev = game.lastTickEvents();
+    BF_TEST_EQ(ev.locked, true);
+    BF_TEST_EQ(ev.linesCleared, 1);
+    BF_TEST_EQ(ev.lineClearKind, blockfall::LineClearKind::Single);
+    BF_TEST_EQ(ev.tSpin, false);
+    BF_TEST_EQ(ev.tSpinMini, false);
+    BF_TEST_EQ(ev.tetrisCleared, false);
+    BF_TEST_EQ(ev.combo, 0);
+    BF_TEST_EQ(ev.backToBack, false);
+    BF_TEST_EQ(game.stats().combo, 0);
+
+    // Zero-line lock resets combo and exposes it.
+    setPlaceableActivePiece(game, Piece{PieceType::O, Rotation::Spawn, Position{4, 0}});
+    GameTestAccess::lockActivePiece(game);
+    BF_TEST_EQ(game.lastTickEvents().linesCleared, 0);
+    BF_TEST_EQ(game.lastTickEvents().lineClearKind, blockfall::LineClearKind::None);
+    BF_TEST_EQ(game.lastTickEvents().combo, -1);
+    BF_TEST_EQ(game.stats().combo, -1);
+}
+
+void test_first_difficult_clear_starts_b2b_without_bonus() {
+    Game game(GameRules{}, 931u);
+    game.start(GameMode::Marathon);
+    GameTestAccess::setScore(game, 0);
+    GameTestAccess::setLevel(game, 1);
+
+    auto fillTetris = [&]() {
+        for (int y = 18; y <= 21; ++y) {
+            for (int x = 0; x < Board::width(); ++x) {
+                const bool gap = (x == 0);  // vertical I will fill x=0
+                GameTestAccess::setBoardCell(game, x, y,
+                                             gap ? Board::kEmpty : blockfall::cellFor(PieceType::J));
+            }
+        }
+    };
+
+    fillTetris();
+    setPlaceableActivePiece(game, Piece{PieceType::I, Rotation::Right, Position{-2, 18}});
+    GameTestAccess::lockActivePiece(game);
+    BF_TEST_EQ(game.stats().score, 800);  // no B2B bonus on first difficult clear
+    BF_TEST_EQ(game.lastTickEvents().tetrisCleared, true);
+    BF_TEST_EQ(game.lastTickEvents().backToBack, false);
+    BF_TEST_EQ(game.stats().backToBack, true);  // chain started
+
+    fillTetris();
+    setPlaceableActivePiece(game, Piece{PieceType::I, Rotation::Right, Position{-2, 18}});
+    GameTestAccess::lockActivePiece(game);
+    BF_TEST_EQ(game.stats().score, 2050);  // +1200 (B2B applied) +50 combo
+    BF_TEST_EQ(game.lastTickEvents().combo, 1);
+    BF_TEST_EQ(game.lastTickEvents().backToBack, true);
+    BF_TEST_EQ(game.stats().backToBack, true);
+}
+
+void test_return_to_main_menu_resets_run_state() {
+    Game game(GameRules{}, 932u);
+    game.start(GameMode::Marathon);
+    GameTestAccess::setScore(game, 999);
+    GameTestAccess::setLines(game, 12);
+    GameTestAccess::setLevel(game, 3);
+
+    game.returnToMainMenu();
+
+    BF_TEST_EQ(game.state(), GameState::MainMenu);
+    BF_TEST_EQ(game.mode(), GameMode::Marathon);
+    BF_TEST_EQ(game.stats().score, 0);
+    BF_TEST_EQ(game.stats().lines, 0);
+    BF_TEST_EQ(game.stats().level, 1);
+    BF_TEST_EQ(game.stats().combo, -1);
+    BF_TEST_EQ(game.stats().backToBack, false);
+    BF_TEST_EQ(countOccupied(game), 0);
+}
+
 void test_back_to_back_tetris_applies_multiplier() {
     Game game(GameRules{}, 919u);
     game.start(GameMode::Marathon);
@@ -1522,10 +1610,13 @@ int run_game_tests() {
     test_fifth_kick_promotion_to_full_tspin();
     test_hard_drop_after_rotation_preserves_tspin();
     test_combo_awards_bonus_after_first_clear();
+    test_line_clear_events_expose_kind_combo_and_tspin();
     test_zero_line_lock_resets_combo();
     test_back_to_back_tetris_applies_multiplier();
+    test_first_difficult_clear_starts_b2b_without_bonus();
     test_back_to_back_broken_by_normal_clear_but_not_zero_line();
     test_mini_tspin_does_not_start_or_preserve_b2b();
+    test_return_to_main_menu_resets_run_state();
     test_sprint_completes_at_40_lines_and_caps_display();
     test_sprint_overclear_awards_full_score_and_caps_lines();
     test_sprint_top_out_before_goal_is_game_over();

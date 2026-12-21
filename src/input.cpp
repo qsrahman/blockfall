@@ -46,10 +46,6 @@ InputFrame InputMapper::poll() {
     frame.pausePressed = pause && !pauseDown_;
     pauseDown_ = pause;
 
-    const bool restart = IsKeyDown(KEY_R);
-    frame.restartPressed = restart && !restartDown_;
-    restartDown_ = restart;
-
     return frame;
 }
 
@@ -61,7 +57,6 @@ void clearPressedEdges(InputFrame& input) {
     input.hardDropPressed = false;
     input.holdPressed = false;
     input.pausePressed = false;
-    input.restartPressed = false;
 }
 
 }  // namespace blockfall

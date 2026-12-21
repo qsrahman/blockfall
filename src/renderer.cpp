@@ -378,7 +378,7 @@ void drawMainMenu(const Game& /*game*/, const UiViewState& ui) {
         formatTime(timeBuf, sizeof(timeBuf), static_cast<double>(ui.bestSprintTimeMs) / 1000.0);
         drawText(timeBuf, 548, 504, 22, kText);
     } else {
-        drawText("--:--.-", 562, 504, 22, kMutedText);
+        drawText("--:--.--", 562, 504, 22, kMutedText);
     }
 
     char sound[64] = {};

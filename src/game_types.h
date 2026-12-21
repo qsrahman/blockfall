@@ -38,7 +38,6 @@ struct InputFrame {
     bool holdPressed = false;
 
     bool pausePressed = false;
-    bool restartPressed = false;
 };
 
 struct GameRules {
