@@ -50,8 +50,8 @@ struct ButtonRect {
     Rectangle rect;
 };
 
-constexpr Rectangle kMenuMarathonRect{300, 270, 360, 72};
-constexpr Rectangle kMenuSprintRect{300, 356, 360, 72};
+constexpr Rectangle kMenuMarathonRect{220, 250, 520, 84};
+constexpr Rectangle kMenuSprintRect{220, 348, 520, 84};
 
 constexpr Rectangle kPausePanelRect{300, 180, 360, 360};
 constexpr Rectangle kPauseResumeRect{340, 260, 280, 38};
@@ -91,6 +91,14 @@ int measureTextWidth(const char* text, int fontSize) {
         return static_cast<int>(MeasureTextEx(gFont, text, static_cast<float>(fontSize), 1.0f).x);
     }
     return MeasureText(text, fontSize);
+}
+
+int fitFontSize(const char* text, int preferredSize, int minSize, int maxWidth) {
+    int size = preferredSize;
+    while (size > minSize && measureTextWidth(text, size) > maxWidth) {
+        --size;
+    }
+    return size;
 }
 
 void drawTextCentered(const char* text, Rectangle bounds, int fontSize, Color color) {
@@ -133,7 +141,11 @@ void drawButton(Rectangle rect, const char* label, bool selected, const UiViewSt
     if (selected) {
         drawText(">", static_cast<int>(rect.x) + 10, static_cast<int>(rect.y) + 10, 18, kAccent);
     }
-    drawText(label, static_cast<int>(rect.x) + 34, static_cast<int>(rect.y) + 10, 18, kText);
+    const int textX = static_cast<int>(rect.x) + 34;
+    const int maxWidth = static_cast<int>(rect.width) - 48;
+    const int fontSize = fitFontSize(label, 18, 12, maxWidth);
+    const int textY = static_cast<int>(rect.y + (rect.height - static_cast<float>(fontSize)) / 2.0f);
+    drawText(label, textX, textY, fontSize, kText);
 }
 
 void drawCompactButton(Rectangle rect, const char* label, bool selected, const UiViewState& ui,
@@ -148,7 +160,11 @@ void drawCompactButton(Rectangle rect, const char* label, bool selected, const U
     if (selected) {
         drawText(">", static_cast<int>(rect.x) + 8, static_cast<int>(rect.y) + 11, 16, kAccent);
     }
-    drawTextCentered(label, rect, 16, kText);
+    const int maxWidth = static_cast<int>(rect.width) - (selected ? 34 : 20);
+    const int fontSize = fitFontSize(label, 16, 12, maxWidth);
+    drawTextCentered(label, Rectangle{rect.x + (selected ? 8.0f : 0.0f), rect.y,
+                                      rect.width - (selected ? 8.0f : 0.0f), rect.height},
+                     fontSize, kText);
 }
 
 void drawCell(int x, int y, Color fill, bool ghost = false) {
@@ -310,9 +326,9 @@ void drawMainMenu(const Game& /*game*/, const UiViewState& ui) {
     drawTextCentered("RETRO BLOCK PUZZLE / ARCADE", Rectangle{0, 126, kVirtualWidth, 24}, 16,
                      kMutedText);
 
-    drawButton(kMenuMarathonRect, "MARATHON  - Endless play; chase your high score",
+    drawButton(kMenuMarathonRect, "MARATHON - Endless play, chase high score",
                ui.mainMenuIndex == 0, ui);
-    drawButton(kMenuSprintRect, "SPRINT    - Clear 40 lines as fast as possible",
+    drawButton(kMenuSprintRect, "SPRINT - Clear 40 lines as fast as possible",
                ui.mainMenuIndex == 1, ui);
 
     // Records
