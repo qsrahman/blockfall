@@ -225,7 +225,7 @@ Use short, low-distraction feedback:
 - Four-line clear: stronger but brief `TETRIS` callout.
 - T-spin: show `T-SPIN` or `T-SPIN MINI` with the line-clear label.
 - Combo: show `COMBO xN` briefly; do not let it cover the active piece.
-- Level increase: brief `LEVEL UP` notice near the statistics panel.
+- Level increase: brief `LEVEL UP` notice centered over the playfield.
 - Sprint completion: transition to the results overlay after the 40th line has been processed.
 
 All visual effects are presentation-only. They must not change collision, lock, gravity, score, or line-clear timing.

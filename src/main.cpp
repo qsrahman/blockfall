@@ -30,6 +30,8 @@ void copyHeld(blockfall::InputFrame& pending, const blockfall::InputFrame& frame
 struct UiInput {
     bool up = false;
     bool down = false;
+    bool left = false;
+    bool right = false;
     bool confirm = false;
     bool back = false;
     bool quit = false;
@@ -44,6 +46,8 @@ UiInput pollUiInput() {
     UiInput ui{};
     ui.up = IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W);
     ui.down = IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S);
+    ui.left = IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_A);
+    ui.right = IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_D);
     ui.confirm = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE);
     ui.back = IsKeyPressed(KEY_ESCAPE);
     ui.quit = IsKeyPressed(KEY_Q);
@@ -67,6 +71,34 @@ UiInput pollUiInput() {
 
 void clearPending(blockfall::InputFrame& pending) {
     pending = {};
+}
+
+void updateMouseCursor(const blockfall::Game& game, const blockfall::UiViewState& ui, int mouseX,
+                       int mouseY) {
+    bool interactive = false;
+    if (game.state() == blockfall::GameState::MainMenu) {
+        interactive = blockfall::uiMainMenuMarathonHit(mouseX, mouseY) ||
+                      blockfall::uiMainMenuSprintHit(mouseX, mouseY);
+    } else if (game.state() == blockfall::GameState::Paused) {
+        if (ui.pauseRestartConfirm) {
+            interactive = blockfall::uiPauseConfirmHit(0, mouseX, mouseY) ||
+                          blockfall::uiPauseConfirmHit(1, mouseX, mouseY);
+        } else {
+            for (int i = 0; i < 4; ++i) {
+                interactive = interactive || blockfall::uiPauseItemHit(i, mouseX, mouseY);
+            }
+        }
+    } else if (game.state() == blockfall::GameState::GameOver ||
+               game.state() == blockfall::GameState::Completed) {
+        interactive = blockfall::uiResultItemHit(0, mouseX, mouseY) ||
+                      blockfall::uiResultItemHit(1, mouseX, mouseY);
+    }
+
+    static bool pointerCursor = false;
+    if (interactive != pointerCursor) {
+        pointerCursor = interactive;
+        SetMouseCursor(interactive ? MOUSE_CURSOR_POINTING_HAND : MOUSE_CURSOR_DEFAULT);
+    }
 }
 
 void resetTransientUi(blockfall::UiViewState& ui) {
@@ -231,6 +263,7 @@ int main() {
         ui.pointerX = uiInput.mouseX;
         ui.pointerY = uiInput.mouseY;
         ui.pointerDown = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
+        updateMouseCursor(game, ui, uiInput.mouseX, uiInput.mouseY);
 
         const blockfall::GameState stateBefore = game.state();
         if (stateBefore != previousState) {
@@ -352,7 +385,7 @@ int main() {
                     previousState = game.state();
                 }
             } else {
-                if (uiInput.up || uiInput.down) {
+                if (uiInput.up || uiInput.down || uiInput.left || uiInput.right) {
                     ui.pauseRestartConfirmIndex = 1 - ui.pauseRestartConfirmIndex;
                 }
                 if (uiInput.mouseClicked) {
