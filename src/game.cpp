@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
+#include <random>
 
 namespace blockfall {
 namespace {
@@ -30,6 +32,21 @@ constexpr double kAccumulatorEpsilon = 1e-9;
 
 double cappedDeltaSeconds(double fixedDeltaSeconds) {
     return std::clamp(fixedDeltaSeconds, 0.0, kMaxFrameDeltaSeconds);
+}
+
+LineClearKind lineClearKindFor(int linesCleared) {
+    switch (linesCleared) {
+        case 1:
+            return LineClearKind::Single;
+        case 2:
+            return LineClearKind::Double;
+        case 3:
+            return LineClearKind::Triple;
+        case 4:
+            return LineClearKind::Tetris;
+        default:
+            return LineClearKind::None;
+    }
 }
 
 int lineClearBaseScore(int linesCleared) {
@@ -125,6 +142,21 @@ int tSpinBaseScore(int linesCleared, bool mini) {
 }  // namespace
 
 Game::Game(GameRules rules, std::uint32_t seed) : rules_(rules), seed_(seed), queue_(seed) {
+    resetRun();
+}
+
+void Game::setRandomSeed() {
+    std::random_device rd;
+    std::uint32_t s = static_cast<std::uint32_t>(rd());
+    if (s == 0u) {
+        s = 1u;
+    }
+    seed_ = s;
+}
+
+void Game::returnToMainMenu() {
+    mode_ = GameMode::Marathon;
+    state_ = GameState::MainMenu;
     resetRun();
 }
 
@@ -448,7 +480,12 @@ void Game::lockActivePiece() {
 
     lastTickEvents_.locked = true;
     lastTickEvents_.linesCleared = cleared;
+    lastTickEvents_.lineClearKind = lineClearKindFor(cleared);
+    lastTickEvents_.tSpin = tSpin.isTSpin && cleared >= 0;
+    lastTickEvents_.tSpinMini = tSpin.isTSpin && tSpin.isMini;
     lastTickEvents_.tetrisCleared = (cleared == 4);
+    lastTickEvents_.combo = comboIndex_;
+    lastTickEvents_.backToBack = difficult && backToBackActive_;
     lastTickEvents_.levelUp = leveledUp;
 
     lastActionWasRotation_ = false;

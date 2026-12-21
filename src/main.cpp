@@ -1,6 +1,7 @@
 #include <raylib.h>
 
 #include <algorithm>
+#include <string>
 
 #include "audio.h"
 #include "game.h"
@@ -34,6 +35,7 @@ struct UiInput {
     bool back = false;
     bool quit = false;
     bool toggleSound = false;
+    bool restart = false;
     bool mouseClicked = false;
     int mouseX = 0;
     int mouseY = 0;
@@ -47,6 +49,7 @@ UiInput pollUiInput() {
     ui.back = IsKeyPressed(KEY_ESCAPE);
     ui.quit = IsKeyPressed(KEY_Q);
     ui.toggleSound = IsKeyPressed(KEY_M);
+    ui.restart = IsKeyPressed(KEY_R);
     ui.mouseClicked = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
     const Vector2 mouse = GetMousePosition();
     // Map window mouse to virtual 960x720 coordinates.
@@ -97,6 +100,55 @@ void applyResultRecords(const blockfall::Game& game, blockfall::UiViewState& ui)
     }
 }
 
+void showStatus(blockfall::UiViewState& ui, std::string text, double seconds) {
+    ui.statusLine = std::move(text);
+    ui.statusSecondsLeft = seconds;
+}
+
+void handleTickFeedback(const blockfall::GameTickEvents& ev, blockfall::UiViewState& ui) {
+    if (ev.locked) {
+        ui.flashAlpha = 0.10;
+        ui.flashSecondsLeft = 0.06;
+    }
+    if (ev.linesCleared > 0 || ev.tSpin) {
+        std::string text;
+        if (ev.tSpin) {
+            text = ev.tSpinMini ? "T-SPIN MINI" : "T-SPIN";
+        }
+        switch (ev.lineClearKind) {
+            case blockfall::LineClearKind::Single:
+                text += text.empty() ? "SINGLE" : " SINGLE";
+                break;
+            case blockfall::LineClearKind::Double:
+                text += text.empty() ? "DOUBLE" : " DOUBLE";
+                break;
+            case blockfall::LineClearKind::Triple:
+                text += text.empty() ? "TRIPLE" : " TRIPLE";
+                break;
+            case blockfall::LineClearKind::Tetris:
+                text = "TETRIS";
+                break;
+            case blockfall::LineClearKind::None:
+                break;
+        }
+        if (ev.backToBack && (ev.lineClearKind == blockfall::LineClearKind::Tetris ||
+                              (ev.tSpin && !ev.tSpinMini && ev.linesCleared > 0))) {
+            text += " B2B";
+        }
+        if (ev.combo > 0) {
+            text += "  COMBO x" + std::to_string(ev.combo);
+        }
+        if (!text.empty()) {
+            showStatus(ui, text, 1.1);
+        }
+        ui.flashAlpha = ev.lineClearKind == blockfall::LineClearKind::Tetris ? 0.20 : 0.14;
+        ui.flashSecondsLeft = 0.10;
+    }
+    if (ev.levelUp) {
+        ui.levelUpSecondsLeft = 1.2;
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -112,6 +164,7 @@ int main() {
     blockfall::loadRenderer();
 
     blockfall::Game game;
+    game.setRandomSeed();
     blockfall::InputMapper input;
     blockfall::UiViewState ui{};
 
@@ -136,6 +189,17 @@ int main() {
         const double now = GetTime();
         const double frameDelta = std::clamp(now - previous, 0.0, blockfall::kMaxFrameDeltaSeconds);
         previous = now;
+
+        if (ui.statusSecondsLeft > 0.0) {
+            ui.statusSecondsLeft = std::max(0.0, ui.statusSecondsLeft - frameDelta);
+        }
+        if (ui.levelUpSecondsLeft > 0.0) {
+            ui.levelUpSecondsLeft = std::max(0.0, ui.levelUpSecondsLeft - frameDelta);
+        }
+        if (ui.flashSecondsLeft > 0.0) {
+            ui.flashSecondsLeft = std::max(0.0, ui.flashSecondsLeft - frameDelta);
+            if (ui.flashSecondsLeft == 0.0) ui.flashAlpha = 0.0;
+        }
 
         const blockfall::InputFrame frameInput = input.poll();
         UiInput uiInput = pollUiInput();
@@ -182,11 +246,23 @@ int main() {
             if (uiInput.mouseClicked) {
                 if (blockfall::uiMainMenuMarathonHit(uiInput.mouseX, uiInput.mouseY)) {
                     ui.mainMenuIndex = 0;
+                    ui.statusLine.clear();
+                    ui.statusSecondsLeft = 0.0;
+                    ui.levelUpSecondsLeft = 0.0;
+                    ui.flashSecondsLeft = 0.0;
+                    ui.flashAlpha = 0.0;
+                    game.setRandomSeed();
                     game.start(blockfall::GameMode::Marathon);
                     clearPending(pending);
                     previousState = game.state();
                 } else if (blockfall::uiMainMenuSprintHit(uiInput.mouseX, uiInput.mouseY)) {
                     ui.mainMenuIndex = 1;
+                    ui.statusLine.clear();
+                    ui.statusSecondsLeft = 0.0;
+                    ui.levelUpSecondsLeft = 0.0;
+                    ui.flashSecondsLeft = 0.0;
+                    ui.flashAlpha = 0.0;
+                    game.setRandomSeed();
                     game.start(blockfall::GameMode::Sprint);
                     clearPending(pending);
                     previousState = game.state();
@@ -195,6 +271,12 @@ int main() {
                 const blockfall::GameMode mode = (ui.mainMenuIndex == 0)
                                                      ? blockfall::GameMode::Marathon
                                                      : blockfall::GameMode::Sprint;
+                ui.statusLine.clear();
+                ui.statusSecondsLeft = 0.0;
+                ui.levelUpSecondsLeft = 0.0;
+                ui.flashSecondsLeft = 0.0;
+                ui.flashAlpha = 0.0;
+                game.setRandomSeed();
                 game.start(mode);
                 clearPending(pending);
                 previousState = game.state();
@@ -213,6 +295,10 @@ int main() {
                 ui.soundEnabled = !ui.soundEnabled;
                 audio.setEnabled(ui.soundEnabled);
                 syncSaveFromUi(save, ui, savePath);
+            }
+            if (uiInput.restart && !ui.pauseRestartConfirm) {
+                ui.pauseRestartConfirm = true;
+                ui.pauseRestartConfirmIndex = 0; // R implies confirm intent; Enter confirms.
             }
             if (!ui.pauseRestartConfirm) {
                 if (uiInput.up) ui.pauseIndex = (ui.pauseIndex + 3) % 4;
@@ -244,9 +330,15 @@ int main() {
                             syncSaveFromUi(save, ui, savePath);
                             break;
                         case 3:  // Main menu
-                            game = blockfall::Game{};
+                            game.returnToMainMenu();
+                            game.setRandomSeed();
                             ui.pauseIndex = 0;
                             ui.pauseRestartConfirm = false;
+                            ui.statusLine.clear();
+                            ui.statusSecondsLeft = 0.0;
+                            ui.levelUpSecondsLeft = 0.0;
+                            ui.flashSecondsLeft = 0.0;
+                            ui.flashAlpha = 0.0;
                             clearPending(pending);
                             previousState = game.state();
                             break;
@@ -273,9 +365,15 @@ int main() {
                 }
                 if (uiInput.confirm) {
                     if (ui.pauseRestartConfirmIndex == 0) {
+                        game.setRandomSeed();
                         game.restart();
                         ui.pauseRestartConfirm = false;
                         ui.pauseIndex = 0;
+                        ui.statusLine.clear();
+                        ui.statusSecondsLeft = 0.0;
+                        ui.levelUpSecondsLeft = 0.0;
+                        ui.flashSecondsLeft = 0.0;
+                        ui.flashAlpha = 0.0;
                         clearPending(pending);
                         previousState = game.state();
                     } else {
@@ -297,6 +395,19 @@ int main() {
                 audio.setEnabled(ui.soundEnabled);
                 syncSaveFromUi(save, ui, savePath);
             }
+            if (uiInput.restart) {
+                game.setRandomSeed();
+                game.restart();
+                ui.statusLine.clear();
+                ui.statusSecondsLeft = 0.0;
+                ui.levelUpSecondsLeft = 0.0;
+                ui.flashSecondsLeft = 0.0;
+                ui.flashAlpha = 0.0;
+                clearPending(pending);
+                previousState = game.state();
+                blockfall::drawFrame(game, ui);
+                continue;
+            }
             if (uiInput.up || uiInput.down) ui.resultIndex = 1 - ui.resultIndex;
             if (uiInput.mouseClicked) {
                 if (blockfall::uiResultItemHit(0, uiInput.mouseX, uiInput.mouseY)) {
@@ -309,18 +420,36 @@ int main() {
             }
             if (uiInput.confirm) {
                 if (ui.resultIndex == 0) {
+                    game.setRandomSeed();
                     game.restart();
+                    ui.statusLine.clear();
+                    ui.statusSecondsLeft = 0.0;
+                    ui.levelUpSecondsLeft = 0.0;
+                    ui.flashSecondsLeft = 0.0;
+                    ui.flashAlpha = 0.0;
                     clearPending(pending);
                     previousState = game.state();
                 } else {
-                    game = blockfall::Game{};
+                    game.returnToMainMenu();
+                    game.setRandomSeed();
                     ui.resultIndex = 0;
+                    ui.statusLine.clear();
+                    ui.statusSecondsLeft = 0.0;
+                    ui.levelUpSecondsLeft = 0.0;
+                    ui.flashSecondsLeft = 0.0;
+                    ui.flashAlpha = 0.0;
                     clearPending(pending);
                     previousState = game.state();
                 }
             } else if (uiInput.back) {
-                game = blockfall::Game{};
+                game.returnToMainMenu();
+                game.setRandomSeed();
                 ui.resultIndex = 0;
+                ui.statusLine.clear();
+                ui.statusSecondsLeft = 0.0;
+                ui.levelUpSecondsLeft = 0.0;
+                ui.flashSecondsLeft = 0.0;
+                ui.flashAlpha = 0.0;
                 clearPending(pending);
                 previousState = game.state();
             }
@@ -336,6 +465,16 @@ int main() {
             ui.soundEnabled = !ui.soundEnabled;
             audio.setEnabled(ui.soundEnabled);
             syncSaveFromUi(save, ui, savePath);
+        }
+        if (uiInput.restart) {
+            game.pause();
+            ui.pauseIndex = 1;
+            ui.pauseRestartConfirm = true;
+            ui.pauseRestartConfirmIndex = 0;
+            clearPending(pending);
+            previousState = game.state();
+            blockfall::drawFrame(game, ui);
+            continue;
         }
         if (pending.pausePressed) {
             pending.pausePressed = false;
@@ -366,6 +505,7 @@ int main() {
             if (ev.levelUp) audio.playLevelUp();
             if (ev.sprintCompleted) audio.playSprintComplete();
             if (ev.gameOver) audio.playGameOver();
+            handleTickFeedback(ev, ui);
 
             blockfall::clearPressedEdges(pending);
             accumulator -= blockfall::kFixedStepSeconds;

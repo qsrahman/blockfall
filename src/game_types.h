@@ -57,11 +57,24 @@ struct GameStats {
     bool backToBack = false;
 };
 
+enum class LineClearKind {
+    None,
+    Single,
+    Double,
+    Triple,
+    Tetris,
+};
+
 struct GameTickEvents {
     bool rotated = false;
     bool locked = false;
     int linesCleared = 0;
+    LineClearKind lineClearKind = LineClearKind::None;
+    bool tSpin = false;
+    bool tSpinMini = false;
     bool tetrisCleared = false;
+    int combo = -1;  // combo index after this tick (-1 inactive)
+    bool backToBack = false;
     bool levelUp = false;
     bool gameOver = false;
     bool sprintCompleted = false;

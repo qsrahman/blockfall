@@ -199,15 +199,15 @@ void drawBoardPiece(const Piece& piece, Color color, bool ghost = false) {
 }
 
 const char* modeName(GameMode mode) {
-    return mode == GameMode::Marathon ? "MARATHON" : "SPRINT";
+    return mode == GameMode::Marathon ? "MARATHON" : "SPRINT 40";
 }
 
 void formatTime(char* out, std::size_t size, double seconds) {
-    const int totalTenths = static_cast<int>(seconds * 10.0);
-    const int minutes = totalTenths / 600;
-    const int secs = (totalTenths / 10) % 60;
-    const int tenths = totalTenths % 10;
-    std::snprintf(out, size, "%02d:%02d.%d", minutes, secs, tenths);
+    const int totalCentiseconds = static_cast<int>(seconds * 100.0);
+    const int minutes = totalCentiseconds / 6000;
+    const int secs = (totalCentiseconds / 100) % 60;
+    const int centis = totalCentiseconds % 100;
+    std::snprintf(out, size, "%02d:%02d.%02d", minutes, secs, centis);
 }
 
 void drawBoardFrame() {
@@ -282,34 +282,51 @@ void drawGameplayHud(const Game& game, const UiViewState& ui) {
     }
 
     // Stats panel
-    drawPanel(Rectangle{684, 390, 164, 210});
+    drawPanel(Rectangle{684, 390, 164, 236});
     const GameStats& stats = game.stats();
     char line[64] = {};
-    std::snprintf(line, sizeof(line), "SCORE %d", stats.score);
-    drawText(line, 700, 410, 18, kText);
-    std::snprintf(line, sizeof(line), "LEVEL %d", stats.level);
-    drawText(line, 700, 446, 18, kText);
-    if (game.mode() == GameMode::Sprint) {
-        std::snprintf(line, sizeof(line), "LINES %d/40", game.displayLines());
-    } else {
-        std::snprintf(line, sizeof(line), "LINES %d", stats.lines);
-    }
-    drawText(line, 700, 482, 18, kText);
     if (game.mode() == GameMode::Sprint) {
         char timeBuf[32] = {};
         formatTime(timeBuf, sizeof(timeBuf), game.elapsedSeconds());
         std::snprintf(line, sizeof(line), "TIME %s", timeBuf);
-        drawText(line, 700, 518, 16, kText);
+        drawText(line, 700, 410, 20, kText);
+
+        std::snprintf(line, sizeof(line), "LINES %d/%d", game.displayLines(), kSprintLineGoal);
+        drawText(line, 700, 446, 16, kText);
+        const float progress = static_cast<float>(game.displayLines()) /
+                               static_cast<float>(kSprintLineGoal);
+        DrawRectangle(700, 466, 132, 8, rgb(40, 53, 82));
+        DrawRectangle(700, 466, static_cast<int>(132.0f * progress), 8, kAccentSoft);
+        DrawRectangleLines(700, 466, 132, 8, kBorder);
+
+        std::snprintf(line, sizeof(line), "SCORE %d", stats.score);
+        drawText(line, 700, 488, 16, kMutedText);
+        std::snprintf(line, sizeof(line), "LEVEL %d", stats.level);
+        drawText(line, 700, 510, 14, kMutedText);
         if (ui.hasBestSprintTime) {
             formatTime(timeBuf, sizeof(timeBuf), static_cast<double>(ui.bestSprintTimeMs) / 1000.0);
             std::snprintf(line, sizeof(line), "BEST %s", timeBuf);
-            drawText(line, 700, 548, 14, kMutedText);
+            drawText(line, 700, 536, 14, kMutedText);
         } else {
-            drawText("BEST --:--.-", 700, 548, 14, kMutedText);
+            drawText("BEST --:--.--", 700, 536, 14, kMutedText);
+        }
+        if (stats.combo > 0) {
+            std::snprintf(line, sizeof(line), "COMBO x%d", stats.combo);
+            drawText(line, 700, 560, 14, kAccentSoft);
         }
     } else {
+        std::snprintf(line, sizeof(line), "SCORE %d", stats.score);
+        drawText(line, 700, 410, 20, kText);
+        std::snprintf(line, sizeof(line), "LEVEL %d", stats.level);
+        drawText(line, 700, 446, 18, kText);
+        std::snprintf(line, sizeof(line), "LINES %d", stats.lines);
+        drawText(line, 700, 482, 18, kText);
         std::snprintf(line, sizeof(line), "BEST %d", ui.bestMarathonScore);
         drawText(line, 700, 518, 16, kMutedText);
+        if (stats.combo > 0) {
+            std::snprintf(line, sizeof(line), "COMBO x%d", stats.combo);
+            drawText(line, 700, 548, 14, kAccentSoft);
+        }
     }
 
     if (game.state() == GameState::Paused) {
@@ -318,6 +335,22 @@ void drawGameplayHud(const Game& game, const UiViewState& ui) {
         drawText("ENTER SELECT  ESC MENU", 40, 676, 16, kMutedText);
     } else {
         drawText("P / ESC PAUSE", 40, 676, 16, kMutedText);
+    }
+
+    if (ui.statusSecondsLeft > 0.0 && !ui.statusLine.empty()) {
+        const int fontSize = 18;
+        const int width = measureTextWidth(ui.statusLine.c_str(), fontSize);
+        const int x = kBoardX + (kBoardWidthPx - width) / 2;
+        const int y = kBoardY + 18;
+        DrawRectangle(x - 10, y - 6, width + 20, 30, Fade(rgb(10, 16, 30), 0.72f));
+        drawText(ui.statusLine.c_str(), x, y, fontSize, kAccentSoft);
+    }
+    if (ui.levelUpSecondsLeft > 0.0) {
+        drawText("LEVEL UP", 700, 584, 14, kAccentSoft);
+    }
+    if (ui.flashSecondsLeft > 0.0 && ui.flashAlpha > 0.0) {
+        DrawRectangle(kBoardX, kBoardY, kBoardWidthPx, kBoardHeightPx,
+                      Fade(RAYWHITE, static_cast<float>(ui.flashAlpha)));
     }
 }
 

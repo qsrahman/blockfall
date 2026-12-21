@@ -20,6 +20,8 @@ public:
     void pause();
     void resume();
     void restart();
+    void returnToMainMenu();
+    void setRandomSeed();
 
     GameState state() const { return state_; }
     GameMode mode() const { return mode_; }

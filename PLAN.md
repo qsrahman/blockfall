@@ -1,9 +1,10 @@
 # Blockfall — Implementation Plan
 
 ## Status
-- **State:** Phases 1-6.2 complete; v1 macOS release-ready (Windows/Linux portable/pending smoke)
+- **State:** Phases 1-6.2 complete; v1 macOS release-ready (Windows/Linux portable/pending smoke). Post-v1 UI fixes applied (menu overflow + spec/UX leftovers).
 - **Target:** macOS-first initial implementation (code kept cross-platform per specs)
 - **Source of truth:** [`SPECS.md`](SPECS.md) and [`UI_UX.md`](UI_UX.md)
+- **Known gaps:** only platform smoke/ASan-leak limitation remain (see “Known gaps / leftovers”).
 
 This plan turns the specs into an execution order. If a rule/detail conflicts, follow `SPECS.md` / `UI_UX.md` (or update them first).
 
@@ -218,7 +219,7 @@ Slices:
 - [x] **5.5 Persistence + final UI polish**
   - Versioned key/value save/load/validate/atomic write in user-data dir.
   - Persist best score/time + sound setting; wire `NEW RECORD` and sound indicator.
-  - Tick events are exposed for SFX; no extra line-clear/level-up callouts were added.
+  - Tick events are exposed for SFX and UI feedback.
   - **Review checkpoint:** UX complete and safe fallbacks verified.
 
 Verification:
@@ -240,6 +241,10 @@ Slices:
   - [x] Update `README.md` (controls, build/run/test, support status, known limitations) and confirm asset/license docs.
   - [x] Fix renderer font path to match bundled `KenneyPixel.ttf` and remove the unimplemented `R RETRY` hint.
   - Verified 2026-12-20: v1 is release-ready on macOS; Windows/Linux remain portable/pending smoke.
+
+Post-v1 fix:
+- [x] **UI polish:** fix main-menu label overflow (wider buttons, shorter copy, fit-to-width button text). Commit `aa5b3a1`.
+- [x] **UI/spec leftovers:** Sprint timer hundredths, `SPRINT 40` header, Sprint progress bar, line-clear/T-spin/combo/level-up/lock callouts, and per-run random seed. R key now restarts during gameplay/pause/result.
 
 Verification (exit criteria):
 - macOS Debug/Release build and tests pass.
@@ -273,6 +278,18 @@ Local reference: `/Users/qsami/Projects/raylib/tetris-game-with-raylib` (analyze
 - **Reference-code leakage:** do not copy code/assets from the local tutorial project; reimplement to match Blockfall specs and keep licensing clear.
 - **Scope creep:** no music/editor/networking/settings bloat beyond spec.
 - **Cross-platform drift:** avoid macOS-only paths/APIs outside persistence/platform helpers; validate Windows/Linux later.
+
+## Known gaps / leftovers (synced 2026-12-21)
+- **Platform validation:** macOS Debug/Release/tests/smoke/ASan+UBSan verified. Windows and Linux remain portable by code/CMake but are not smoke-tested. macOS ASan does not support leak reporting (`detect_leaks` unavailable), so no leak verdict is claimed.
+- **Not implemented by design (v1 non-goals):** no background music, controller support, configurable key bindings, online features, or CMake presets.
+
+Resolved in post-v1 polish:
+- Sprint timer now uses hundredths (`MM:SS.hh`).
+- Gameplay header shows `SPRINT 40`.
+- Sprint stats include a compact progress bar.
+- Transient UI feedback added for lock flash, line-clear/T-spin/mini/B2B/combo callouts, and level-up indicator; combo indicator shown in stats while active.
+- `R` restarts: during gameplay it opens pause restart confirmation (default `YES`, `Enter` confirms), in pause it opens the same confirmation, and on result screens it starts a fresh run.
+- New runs/restarts/main-menu resets pick a random seed (`std::random_device`), while explicit-seed tests remain deterministic.
 
 ## Definition of done (v1)
 - [x] Builds with CMake on supported target(s) claimed (macOS verified now).

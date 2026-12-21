@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 #include "game.h"
 
 namespace blockfall {
@@ -15,6 +17,11 @@ struct UiViewState {
     int bestSprintTimeMs = 0;
     bool hasBestSprintTime = false;
     bool newRecord = false;
+    std::string statusLine;
+    double statusSecondsLeft = 0.0;
+    double levelUpSecondsLeft = 0.0;
+    double flashSecondsLeft = 0.0;
+    double flashAlpha = 0.0;
 
     // Pointer state in virtual 960x720 coordinates (for hover/pressed visuals).
     int pointerX = -1;

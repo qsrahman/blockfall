@@ -53,9 +53,9 @@ Keyboard:
 | Context | Controls |
 |---|---|
 | Main menu | `Up`/`Down` or `W`/`S` select, `Enter`/`Space` start, `M` sound, `Esc`/`Q` quit |
-| Gameplay | `Left`/`A` and `Right`/`D` move, `Down`/`S` soft drop, `Space` hard drop, `Up`/`X` rotate CW, `Z` rotate CCW, `C`/`Left Shift` hold, `P`/`Esc` pause, `M` sound |
-| Pause | `Up`/`Down` select, `Enter`/`Space` confirm, `Esc` back/resume; restart asks `YES`/`NO` (default `NO`) |
-| Result | `Up`/`Down` choose `RETRY` or `MAIN MENU`, `Enter`/`Space` confirm, `Esc` main menu |
+| Gameplay | `Left`/`A` and `Right`/`D` move, `Down`/`S` soft drop, `Space` hard drop, `Up`/`X` rotate CW, `Z` rotate CCW, `C`/`Left Shift` hold, `P`/`Esc` pause, `R` restart, `M` sound |
+| Pause | `Up`/`Down` select, `Enter`/`Space` confirm, `Esc` back/resume, `R` restart confirm; restart asks `YES`/`NO` (default `NO`) |
+| Result | `Up`/`Down` choose `RETRY` or `MAIN MENU`, `Enter`/`Space` confirm, `R` retry, `Esc` main menu |
 
 Mouse clicks work for menu, pause, and result buttons. There is no mouse interaction with the playfield.
 
