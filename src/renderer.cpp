@@ -508,7 +508,7 @@ void drawGameplayHud(const Game& game, const UiViewState& ui) {
         const int boxWidth = textWidth + 56;
         const int boxHeight = 56;
         const int x = kBoardX + (kBoardWidthPx - boxWidth) / 2;
-        const int y = kBoardY + (kBoardHeightPx - boxHeight) / 2;
+        const int y = kBoardY + kBoardHeightPx / 4 - boxHeight / 2;
         DrawRectangle(x, y, boxWidth, boxHeight, Fade(kBackground, 0.9f));
         DrawRectangleLinesEx(
             Rectangle{static_cast<float>(x), static_cast<float>(y), static_cast<float>(boxWidth),
@@ -527,7 +527,9 @@ void drawGameplayHud(const Game& game, const UiViewState& ui) {
         const int boxWidth = width + 28;
         const int boxHeight = fontSize + 18;
         const int x = kBoardX + (kBoardWidthPx - boxWidth) / 2;
-        const int y = kBoardY + 12;
+        // Place line-clear/T-spin/combo callouts around 25% of the board height.
+        const int centerY = kBoardY + kBoardHeightPx / 4;
+        const int y = centerY - boxHeight / 2;
         DrawRectangle(x, y, boxWidth, boxHeight, Fade(rgb(10, 16, 30), 0.85f));
         DrawRectangleLinesEx(
             Rectangle{static_cast<float>(x), static_cast<float>(y), static_cast<float>(boxWidth),

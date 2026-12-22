@@ -224,11 +224,11 @@ Show `MARATHON` or `SPRINT 40` in the top header. Sprint should not look like a 
 Use short, low-distraction feedback:
 
 - Piece lock: subtle one-frame or short-duration brightness response.
-- Single/double/triple line clear: brief row flash and compact `SINGLE`, `DOUBLE`, or `TRIPLE` label near the board top.
+- Single/double/triple line clear: brief row flash and compact `SINGLE`, `DOUBLE`, or `TRIPLE` label centered around 25% of the board height.
 - Four-line clear: stronger but brief `TETRIS` callout.
 - T-spin: show `T-SPIN` or `T-SPIN MINI` with the line-clear label.
 - Combo: show `COMBO xN` briefly; do not let it cover the active piece.
-- Level increase: brief `LEVEL UP` notice centered over the playfield.
+- Level increase: brief `LEVEL UP` notice centered around 25% of the board height.
 - Sprint completion: transition to the results overlay after the 40th line has been processed.
 
 All visual effects are presentation-only. They must not change collision, lock, gravity, score, or line-clear timing.
