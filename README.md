@@ -52,12 +52,14 @@ Notes:
 
 ## Package a self-contained macOS app
 
-Build a universal (Apple Silicon + Intel) Release bundle:
+Build an Apple Silicon (arm64) Release bundle:
 
 ```bash
-cmake -S . -B build-dist -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+cmake -S . -B build-dist -DCMAKE_BUILD_TYPE=Release
 cmake --build build-dist --config Release
 ```
+
+CMake defaults macOS builds to `CMAKE_OSX_ARCHITECTURES=arm64`; the app runs on Apple Silicon Macs only (not Intel).
 
 The result is `build-dist/Blockfall.app` with the font, SFX, and icon inside the bundle. It runs from any directory (including Finder) and keeps saves in `~/Library/Application Support/Blockfall/`.
 
