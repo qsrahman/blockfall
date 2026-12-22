@@ -290,6 +290,7 @@ Resolved in post-v1 polish:
 - Transient UI feedback added for lock flash, line-clear/T-spin/mini/B2B/combo callouts, and level-up indicator; combo indicator shown in stats while active.
 - `R` restarts: during gameplay it opens pause restart confirmation (default `YES`, `Enter` confirms), in pause it opens the same confirmation, and on result screens it starts a fresh run.
 - New runs/restarts/main-menu resets pick a random seed (`std::random_device`), while explicit-seed tests remain deterministic.
+- Post-v1 polish: auto-pause on focus loss, `F11`/`Alt+Enter` fullscreen, T-spin SFX slot, per-cue SFX loudness balancing, version `v1.0.0` in UI/bundles, window/Dock icon for non-bundle runs, `scripts/package-macos.sh` (ad-hoc or Developer ID + notarization), state-aware window title, cursor hiding during play, and UI state machine extracted to raylib-free `app_controller.*` with tests.
 
 ## Definition of done (v1)
 - [x] Builds with CMake on supported target(s) claimed (macOS verified now).

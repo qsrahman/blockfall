@@ -101,6 +101,9 @@ Use uppercase for short labels, not for every instruction or sentence. Align sco
 - Render the virtual interface through a raylib `Camera2D` or equivalent scale/offset transform.
 - Center the virtual viewport and fill unused space with the `background` color (letterboxing).
 - Set a minimum window size of approximately **800 × 600**.
+- Reflect the current state in the window title: `Blockfall` on the main menu, `Blockfall - Marathon` / `Blockfall - Sprint` while playing, `Blockfall - Paused`, `Blockfall - Game Over`, and `Blockfall - Sprint Complete`.
+- Hide the pointer cursor while actively playing (the playfield has no pointer interaction) and show it again on menus, overlays, and when the window loses focus.
+- On macOS, keep the standard application menu with About, Hide, and Quit (`Cmd+Q`); quitting saves and exits cleanly.
 - Do not change board dimensions or cell coordinates when resizing.
 - Keep all UI measurements in logical viewport coordinates; avoid calculating independent scales for every widget.
 
@@ -274,6 +277,7 @@ The main menu should let the player start either mode in one action, understand 
 - Escape or Q requests application exit. Closing the window remains available through the normal desktop window controls.
 - M toggles sound on/off; display a clear `SOUND ON` / `SOUND OFF` indicator.
 - Show the best Marathon score and best Sprint time in compact record panels.
+- Show the app version (for example, `v1.0.0`) in the bottom-right corner.
 - Include a short controls hint at the bottom.
 - Mouse click may select a mode if implemented, but every action must remain keyboard-accessible.
 
@@ -309,6 +313,7 @@ Pause should overlay the current gameplay screen instead of replacing it. Dim th
 - Main Menu abandons the current run and returns to the main menu. Do not save an incomplete Sprint time as a record.
 - Up/Down navigates; Enter activates; Escape resumes gameplay.
 - The Sprint timer, gravity, lock delay, and other simulation timers remain frozen while paused.
+- If the window loses keyboard focus while playing (for example, switching apps), the game pauses automatically so the run cannot continue unseen.
 
 The pause overlay animation may continue, but gameplay simulation must not advance.
 
@@ -378,6 +383,7 @@ Use the controls defined in `SPECS.md`:
 | Hard drop | Space |
 | Hold | C / Left Shift |
 | Pause / resume | Escape / P |
+| Toggle fullscreen | F11 / Alt+Enter |
 
 Do not show the complete controls list over the active board. Show the compact control legend in the left panel and the most important pause/sound hints in the footer.
 
@@ -391,6 +397,7 @@ Do not show the complete controls list over the active board. Show the compact c
 | Back / resume | Escape |
 | Toggle sound | M |
 | Quit from main menu | Q |
+| Toggle fullscreen (any screen) | F11 / Alt+Enter |
 
 ### 8.3 Input behavior
 
@@ -427,7 +434,7 @@ The initial release should use a small set of short effects. Keep audio optional
 | Piece lock | Soft placement sound |
 | Line clear | Bright short chime |
 | Four-line clear | Distinct stronger chime |
-| T-spin clear | Distinct short accent |
+| T-spin | Distinct short accent (replaces the line-clear cue; also plays for zero-line T-spins) |
 | Level increase | Brief ascending cue |
 | Game over | Short descending cue |
 | Sprint complete | Positive completion cue |
@@ -468,7 +475,8 @@ Recommended responsibilities:
 
 - `Renderer` draws the board, panels, text, menus, and overlays from the current game state and small UI view-state values.
 - `Input` translates raylib keys into gameplay actions and simple UI actions such as `UiUp`, `UiDown`, `UiConfirm`, `UiBack`, and `ToggleSound`.
-- The application loop (`main.cpp`, or a small `Application` struct only if needed) owns the current menu selection and display settings such as sound enabled.
+- The application controller (`app_controller.*`, raylib-free) owns the menu/pause/result state machine, current menu selection, sound toggle, record updates, focus auto-pause, and transient feedback. The loop feeds it input frames and draws the resulting state.
+- `ui_layout.*` holds the shared virtual-coordinate click targets so drawing and hit-testing stay in sync; `ui_state.h` holds the view-state value passed to the renderer.
 - `Game` remains responsible for gameplay state and rules only. It must not know about pixel coordinates, fonts, menu focus, or raylib.
 - `Persistence` stores the sound setting and existing local records.
 

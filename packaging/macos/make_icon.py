@@ -3,9 +3,10 @@
 
 Usage: python3 packaging/macos/make_icon.py [output.icns]
 
-Renders a 1024x1024 icon at 4x and downsamples for the .iconset. Requires
-Pillow and macOS `iconutil`. The generated .icns is committed, so this only
-needs to run when the icon design changes.
+Renders a 1024x1024 icon at 4x and downsamples for the .iconset. Also writes
+assets/icon.png (512x512), which non-bundle runs use for their window/Dock
+icon. Requires Pillow and macOS `iconutil`. The generated files are committed,
+so this only needs to run when the icon design changes.
 """
 
 import shutil
@@ -103,7 +104,9 @@ def render_icon():
 
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name("Blockfall.icns")
+    png = Path(__file__).resolve().parents[2] / "assets" / "icon.png"
     icon = render_icon()
+    icon.resize((512, 512), Image.LANCZOS).save(png)
     iconset = Path(tempfile.mkdtemp(prefix="blockfall-iconset-")) / "Blockfall.iconset"
     iconset.mkdir()
     for points in (16, 32, 128, 256, 512):
@@ -112,7 +115,7 @@ def main():
             icon.resize((px, px), Image.LANCZOS).save(iconset / f"icon_{points}x{points}{suffix}.png")
     subprocess.run(["iconutil", "-c", "icns", str(iconset), "-o", str(out)], check=True)
     shutil.rmtree(iconset.parent, ignore_errors=True)
-    print(f"wrote {out}")
+    print(f"wrote {out} and {png}")
 
 
 if __name__ == "__main__":

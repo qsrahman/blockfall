@@ -49,14 +49,4 @@ InputFrame InputMapper::poll() {
     return frame;
 }
 
-void clearPressedEdges(InputFrame& input) {
-    input.moveLeftPressed = false;
-    input.moveRightPressed = false;
-    input.rotateCwPressed = false;
-    input.rotateCcwPressed = false;
-    input.hardDropPressed = false;
-    input.holdPressed = false;
-    input.pausePressed = false;
-}
-
 }  // namespace blockfall

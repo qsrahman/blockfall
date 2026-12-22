@@ -23,6 +23,7 @@ File mapping (Blockfall file <- original pack file):
   hard-drop.wav       <- SoundLandHeavy.wav
   hold.wav            <- SoundMechanism.wav
   lock.wav            <- SoundLand1.wav
+  t-spin.wav          <- SoundCoin.wav
   line-clear.wav      <- SoundBonus.wav
   tetris-clear.wav    <- SoundSpecialSkill.wav
   level-up.wav        <- SoundStartLevel.wav

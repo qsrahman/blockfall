@@ -1,4 +1,5 @@
 #include "renderer.h"
+#include "ui_layout.h"
 
 #include <raylib.h>
 
@@ -6,6 +7,10 @@
 #include <array>
 #include <cstddef>
 #include <cstdio>
+
+#ifndef BLOCKFALL_VERSION
+#define BLOCKFALL_VERSION "dev"
+#endif
 
 namespace blockfall {
 namespace {
@@ -59,20 +64,24 @@ constexpr Rectangle kNextPanelRect{684, 112, 164, 258};
 constexpr Rectangle kStatsPanelRect{684, 390, 164, 236};
 constexpr Rectangle kBoardFrameRect{332, 78, 296, 580};
 
-constexpr Rectangle kMenuMarathonRect{210, 176, 540, 96};
-constexpr Rectangle kMenuSprintRect{210, 288, 540, 96};
+constexpr Rectangle toRectangle(const UiRect& rect) {
+    return Rectangle{rect.x, rect.y, rect.width, rect.height};
+}
 
-constexpr Rectangle kPausePanelRect{300, 170, 360, 380};
-constexpr Rectangle kPauseResumeRect{340, 266, 280, 44};
-constexpr Rectangle kPauseRestartRect{340, 320, 280, 44};
-constexpr Rectangle kPauseSoundRect{340, 374, 280, 44};
-constexpr Rectangle kPauseMenuRect{340, 428, 280, 44};
-constexpr Rectangle kPauseConfirmYesRect{340, 346, 120, 44};
-constexpr Rectangle kPauseConfirmNoRect{500, 346, 120, 44};
+constexpr Rectangle kMenuMarathonRect = toRectangle(kMenuMarathonBounds);
+constexpr Rectangle kMenuSprintRect = toRectangle(kMenuSprintBounds);
 
-constexpr Rectangle kResultPanelRect{260, 156, 440, 408};
-constexpr Rectangle kResultRetryRect{300, 466, 170, 44};
-constexpr Rectangle kResultMenuRect{490, 466, 170, 44};
+constexpr Rectangle kPausePanelRect = toRectangle(kPausePanelBounds);
+constexpr Rectangle kPauseResumeRect = toRectangle(kPauseResumeBounds);
+constexpr Rectangle kPauseRestartRect = toRectangle(kPauseRestartBounds);
+constexpr Rectangle kPauseSoundRect = toRectangle(kPauseSoundBounds);
+constexpr Rectangle kPauseMenuRect = toRectangle(kPauseMenuBounds);
+constexpr Rectangle kPauseConfirmYesRect = toRectangle(kPauseConfirmYesBounds);
+constexpr Rectangle kPauseConfirmNoRect = toRectangle(kPauseConfirmNoBounds);
+
+constexpr Rectangle kResultPanelRect = toRectangle(kResultPanelBounds);
+constexpr Rectangle kResultRetryRect = toRectangle(kResultRetryBounds);
+constexpr Rectangle kResultMenuRect = toRectangle(kResultMenuBounds);
 
 Font gFont{};
 bool gFontLoaded = false;
@@ -620,6 +629,7 @@ void drawMainMenu(const Game& /*game*/, const UiViewState& ui) {
     drawTextCentered(sound, Rectangle{0, 594, kVirtualWidth, 24}, 10,
                      ui.soundEnabled ? kAccentSoft : kDanger);
     drawTextCentered("ESC / Q  QUIT", Rectangle{0, 626, kVirtualWidth, 24}, 9, kMutedText);
+    drawTextRightFit("v" BLOCKFALL_VERSION, 920, 676, 10, 8, 200, kMutedText);
 }
 
 void drawPauseOverlay(const UiViewState& ui) {
@@ -738,28 +748,6 @@ void drawResultOverlay(const Game& game, const UiViewState& ui) {
 }
 
 }  // namespace
-
-bool uiMainMenuMarathonHit(int x, int y) { return pointInRect(x, y, kMenuMarathonRect); }
-bool uiMainMenuSprintHit(int x, int y) { return pointInRect(x, y, kMenuSprintRect); }
-bool uiPauseItemHit(int index, int x, int y) {
-    switch (index) {
-        case 0: return pointInRect(x, y, kPauseResumeRect);
-        case 1: return pointInRect(x, y, kPauseRestartRect);
-        case 2: return pointInRect(x, y, kPauseSoundRect);
-        case 3: return pointInRect(x, y, kPauseMenuRect);
-        default: return false;
-    }
-}
-bool uiPauseConfirmHit(int index, int x, int y) {
-    if (index == 0) return pointInRect(x, y, kPauseConfirmYesRect);
-    if (index == 1) return pointInRect(x, y, kPauseConfirmNoRect);
-    return false;
-}
-bool uiResultItemHit(int index, int x, int y) {
-    if (index == 0) return pointInRect(x, y, kResultRetryRect);
-    if (index == 1) return pointInRect(x, y, kResultMenuRect);
-    return false;
-}
 
 void loadRenderer() {
     if (gVirtualTarget.texture.id == 0) {

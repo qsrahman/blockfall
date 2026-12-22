@@ -31,8 +31,9 @@ Project-specific guidance for coding agents working in this repository.
 
 ## Architecture boundaries
 - **`blockfall_core`**: deterministic game rules/state only. **No raylib dependency.**
+- **`blockfall_ui`**: raylib-free app controller/state machine and UI layout/hit-testing; links `blockfall_core`.
 - **`blockfall`**: raylib app (window/input/render/audio/persistence/main loop).
-- **`blockfall_tests`**: dependency-free tests for core logic; links only `blockfall_core`.
+- **`blockfall_tests`**: dependency-free tests for core + app logic; links `blockfall_core` and `blockfall_ui` (no raylib).
 - **Separation:** game core decides rules/timing/state; renderer/audio are presentation-only and must not affect simulation.
 - Simulation uses a **fixed 120 Hz** update step; cap large frame deltas.
 

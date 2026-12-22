@@ -16,6 +16,7 @@ public:
     void playHold();
     void playRotate();
     void playLock();
+    void playTSpin();
     void playLineClear();
     void playTetrisClear();
     void playLevelUp();

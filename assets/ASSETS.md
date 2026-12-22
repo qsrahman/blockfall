@@ -26,6 +26,7 @@ Required credit line: *"Retro game sound effects" by Vircon32, licensed under CC
 | `sounds/hard-drop.wav` | `SoundLandHeavy.wav` | Hard drop impact |
 | `sounds/hold.wav` | `SoundMechanism.wav` | Hold swap |
 | `sounds/lock.wav` | `SoundLand1.wav` | Piece lock/place |
+| `sounds/t-spin.wav` | `SoundCoin.wav` | T-spin (replaces line-clear cue) |
 | `sounds/line-clear.wav` | `SoundBonus.wav` | Line clear (single/double/triple) |
 | `sounds/tetris-clear.wav` | `SoundSpecialSkill.wav` | Tetris / 4-line clear |
 | `sounds/level-up.wav` | `SoundStartLevel.wav` | Level up |
@@ -39,6 +40,7 @@ Source: https://opengameart.org/content/retro-game-sound-effects
 | File | Source | License | Notes |
 |---|---|---|---|
 | `packaging/macos/Blockfall.icns` | Generated for Blockfall by `packaging/macos/make_icon.py` from the game's Pixel Gem palette | Original project asset (redistributable with project) | macOS bundle icon (`Blockfall.app`). Regenerate with `python3 packaging/macos/make_icon.py`. |
+| `assets/icon.png` | Same generator as the bundle icon | Original project asset (redistributable with project) | 512×512 window/Dock icon for runs outside the `.app` bundle. |
 
 ## Notes
 - The game must start with safe fallbacks if a font or sound file is missing (per `SPECS.md`).

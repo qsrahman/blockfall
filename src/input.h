@@ -18,6 +18,5 @@ private:
     bool pauseDown_ = false;
 };
 
-void clearPressedEdges(InputFrame& input);
 
 }  // namespace blockfall

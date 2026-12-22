@@ -48,30 +48,35 @@ cd build
 Notes:
 - The first configure may take a while because raylib is downloaded/built by CMake.
 - On macOS, `assets/` and the app icon are copied into `Blockfall.app/Contents/Resources`, and the bundle is ad-hoc signed after each build. Assets are copied next to the executable on other platforms.
-- `blockfall_core` contains deterministic game logic and is kept free of raylib dependencies; `blockfall_tests` links only `blockfall_core`.
+- `blockfall_core` contains deterministic game logic and is kept free of raylib dependencies. `blockfall_ui` contains the raylib-free menu/pause/result controller and UI layout; `blockfall_tests` links those two libraries without raylib.
 
 ## Package a self-contained macOS app
 
-Build an Apple Silicon (arm64) Release bundle:
+Run the packaging script (Apple Silicon only — builds Release, signs, and zips):
 
 ```bash
-cmake -S . -B build-dist -DCMAKE_BUILD_TYPE=Release
-cmake --build build-dist --config Release
+scripts/package-macos.sh
 ```
 
-CMake defaults macOS builds to `CMAKE_OSX_ARCHITECTURES=arm64`; the app runs on Apple Silicon Macs only (not Intel).
+It requires macOS and produces `dist/Blockfall-<version>-macos.zip` containing `Blockfall.app` with the font, SFX, and icon inside the bundle. The app runs from any directory (including Finder) and keeps saves in `~/Library/Application Support/Blockfall/`. Use `--build-dir` / `--out-dir` to change locations; `scripts/package-macos.sh --help` lists all options.
 
-The result is `build-dist/Blockfall.app` with the font, SFX, and icon inside the bundle. It runs from any directory (including Finder) and keeps saves in `~/Library/Application Support/Blockfall/`.
-
-Zip it for sharing:
+By default the app is ad-hoc signed. For distribution without Gatekeeper friction, sign with a Developer ID and notarize:
 
 ```bash
-mkdir -p dist
-ditto -c -k --keepParent build-dist/Blockfall.app dist/Blockfall-0.1.0-macos.zip
+# One-time: store notary credentials in the login keychain.
+xcrun notarytool store-credentials blockfall-notary \
+  --apple-id you@example.com --team-id TEAMID --password <app-specific-password>
+
+scripts/package-macos.sh \
+  --sign "Developer ID Application: Your Name (TEAMID)" \
+  --notarize blockfall-notary
 ```
+
+`--sign` re-signs the bundle with hardened runtime and a secure timestamp; `--notarize` submits the zip to Apple, waits, staples the ticket, and re-zips. The env vars `BLOCKFALL_SIGN_IDENTITY` and `BLOCKFALL_NOTARY_PROFILE` provide the same options.
 
 Notes:
-- The bundle is ad-hoc signed, not notarized. Recipients may need to right-click → **Open** the first time, or run `xattr -dr com.apple.quarantine Blockfall.app` on a downloaded copy.
+- CMake defaults macOS builds to `CMAKE_OSX_ARCHITECTURES=arm64`; the app runs on Apple Silicon Macs only (not Intel).
+- Without notarization, recipients may need to right-click → **Open** the first time, or run `xattr -dr com.apple.quarantine Blockfall.app` on a downloaded copy.
 - The minimum supported version is macOS 11.0 (`CMAKE_OSX_DEPLOYMENT_TARGET`).
 - The app icon is generated from the game's own Pixel Gem palette: `python3 packaging/macos/make_icon.py` (requires Pillow and `iconutil`).
 
@@ -89,6 +94,8 @@ Keyboard:
 | Result | `Up`/`Down` choose `RETRY` or `MAIN MENU`, `Enter`/`Space` confirm, `R` retry, `Esc` main menu |
 
 Mouse clicks work for menu, pause, and result buttons. There is no mouse interaction with the playfield.
+
+`F11` or `Alt+Enter` toggles fullscreen on any screen. During play, the game auto-pauses if the window loses focus, hides the pointer cursor, and updates the window title with the current mode/state. On macOS, the standard app menu provides About and Quit (`Cmd+Q`).
 
 ## Features
 

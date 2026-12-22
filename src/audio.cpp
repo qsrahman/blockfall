@@ -16,17 +16,36 @@ LoadedSound gHardDrop;
 LoadedSound gHold;
 LoadedSound gRotate;
 LoadedSound gLock;
+LoadedSound gTSpin;
 LoadedSound gLineClear;
 LoadedSound gTetrisClear;
 LoadedSound gLevelUp;
 LoadedSound gGameOver;
 LoadedSound gSprintComplete;
 
-LoadedSound loadSoundIfPresent(const char* path) {
+// Per-cue levels balance measured WAV loudness (RMS) so frequent movement ticks
+// sit below placement and reward cues, and no cue clips past full scale.
+constexpr float kMoveVolume = 0.47f;          // raw -13.5 dBFS -> about -20.0
+constexpr float kSoftDropVolume = 0.21f;      // raw -11.4 dBFS -> about -25.0
+constexpr float kHardDropVolume = 0.63f;      // raw  -7.0 dBFS -> about -11.0
+constexpr float kHoldVolume = 0.53f;          // raw -10.5 dBFS -> about -16.0
+constexpr float kRotateVolume = 0.40f;        // raw -12.4 dBFS -> about -20.4
+constexpr float kLockVolume = 0.50f;          // raw  -8.2 dBFS -> about -14.2
+constexpr float kTSpinVolume = 0.95f;         // raw -13.8 dBFS -> about -14.2
+constexpr float kLineClearVolume = 0.89f;     // raw -12.0 dBFS -> about -13.0
+constexpr float kTetrisClearVolume = 1.00f;   // raw -13.1 dBFS -> about -13.1
+constexpr float kLevelUpVolume = 0.65f;       // raw -10.3 dBFS -> about -14.0
+constexpr float kGameOverVolume = 1.00f;      // raw -16.0 dBFS -> about -16.0
+constexpr float kSprintCompleteVolume = 0.85f; // raw -10.6 dBFS -> about -12.0
+
+LoadedSound loadSoundIfPresent(const char* path, float volume) {
     LoadedSound slot{};
     if (FileExists(path)) {
         slot.sound = LoadSound(path);
         slot.loaded = slot.sound.frameCount > 0;
+        if (slot.loaded) {
+            SetSoundVolume(slot.sound, volume);
+        }
     }
     return slot;
 }
@@ -53,17 +72,18 @@ void AudioManager::load() {
     if (ready_) {
         SetMasterVolume(enabled_ ? 1.0f : 0.0f);
     }
-    gMove = loadSoundIfPresent("assets/sounds/move.wav");
-    gSoftDrop = loadSoundIfPresent("assets/sounds/soft-drop.wav");
-    gHardDrop = loadSoundIfPresent("assets/sounds/hard-drop.wav");
-    gHold = loadSoundIfPresent("assets/sounds/hold.wav");
-    gRotate = loadSoundIfPresent("assets/sounds/rotate.wav");
-    gLock = loadSoundIfPresent("assets/sounds/lock.wav");
-    gLineClear = loadSoundIfPresent("assets/sounds/line-clear.wav");
-    gTetrisClear = loadSoundIfPresent("assets/sounds/tetris-clear.wav");
-    gLevelUp = loadSoundIfPresent("assets/sounds/level-up.wav");
-    gGameOver = loadSoundIfPresent("assets/sounds/game-over.wav");
-    gSprintComplete = loadSoundIfPresent("assets/sounds/sprint-complete.wav");
+    gMove = loadSoundIfPresent("assets/sounds/move.wav", kMoveVolume);
+    gSoftDrop = loadSoundIfPresent("assets/sounds/soft-drop.wav", kSoftDropVolume);
+    gHardDrop = loadSoundIfPresent("assets/sounds/hard-drop.wav", kHardDropVolume);
+    gHold = loadSoundIfPresent("assets/sounds/hold.wav", kHoldVolume);
+    gRotate = loadSoundIfPresent("assets/sounds/rotate.wav", kRotateVolume);
+    gLock = loadSoundIfPresent("assets/sounds/lock.wav", kLockVolume);
+    gTSpin = loadSoundIfPresent("assets/sounds/t-spin.wav", kTSpinVolume);
+    gLineClear = loadSoundIfPresent("assets/sounds/line-clear.wav", kLineClearVolume);
+    gTetrisClear = loadSoundIfPresent("assets/sounds/tetris-clear.wav", kTetrisClearVolume);
+    gLevelUp = loadSoundIfPresent("assets/sounds/level-up.wav", kLevelUpVolume);
+    gGameOver = loadSoundIfPresent("assets/sounds/game-over.wav", kGameOverVolume);
+    gSprintComplete = loadSoundIfPresent("assets/sounds/sprint-complete.wav", kSprintCompleteVolume);
 }
 
 void AudioManager::unload() {
@@ -73,6 +93,7 @@ void AudioManager::unload() {
     unloadSlot(gHold);
     unloadSlot(gRotate);
     unloadSlot(gLock);
+    unloadSlot(gTSpin);
     unloadSlot(gLineClear);
     unloadSlot(gTetrisClear);
     unloadSlot(gLevelUp);
@@ -107,6 +128,7 @@ void AudioManager::playHardDrop() { playSlot(gHardDrop, enabled_, ready_); }
 void AudioManager::playHold() { playSlot(gHold, enabled_, ready_); }
 void AudioManager::playRotate() { playSlot(gRotate, enabled_, ready_); }
 void AudioManager::playLock() { playSlot(gLock, enabled_, ready_); }
+void AudioManager::playTSpin() { playSlot(gTSpin, enabled_, ready_); }
 void AudioManager::playLineClear() { playSlot(gLineClear, enabled_, ready_); }
 void AudioManager::playTetrisClear() { playSlot(gTetrisClear, enabled_, ready_); }
 void AudioManager::playLevelUp() { playSlot(gLevelUp, enabled_, ready_); }

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(Blockfall LANGUAGES C CXX VERSION 0.1.0)
+project(Blockfall LANGUAGES C CXX VERSION 1.0.0)
 
 if(APPLE)
   if(NOT CMAKE_OSX_DEPLOYMENT_TARGET)
@@ -45,6 +45,26 @@ target_include_directories(blockfall_core
 
 target_compile_features(blockfall_core PUBLIC cxx_std_17)
 
+add_library(blockfall_ui
+  src/app_controller.cpp
+  src/app_controller.h
+  src/ui_layout.cpp
+  src/ui_layout.h
+  src/ui_state.h
+)
+
+target_link_libraries(blockfall_ui
+  PUBLIC
+    blockfall_core
+)
+
+target_include_directories(blockfall_ui
+  PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+
+target_compile_features(blockfall_ui PUBLIC cxx_std_17)
+
 add_executable(blockfall
   src/main.cpp
   src/input.cpp
@@ -57,9 +77,17 @@ add_executable(blockfall
 
 target_link_libraries(blockfall
   PRIVATE
-    blockfall_core
+    blockfall_ui
     raylib
 )
+
+target_compile_definitions(blockfall PRIVATE BLOCKFALL_VERSION="${PROJECT_VERSION}")
+
+if(APPLE)
+  enable_language(OBJC)
+  target_sources(blockfall PRIVATE src/platform_macos.m)
+  target_link_libraries(blockfall PRIVATE "-framework AppKit")
+endif()
 
 if(APPLE)
   set_target_properties(blockfall PROPERTIES
@@ -113,20 +141,24 @@ add_executable(blockfall_tests
   tests/queue_tests.cpp
   tests/game_tests.cpp
   tests/persistence_tests.cpp
+  tests/controller_tests.cpp
+  tests/game_test_access.h
   tests/test_support.h
 )
 
 target_link_libraries(blockfall_tests
   PRIVATE
-    blockfall_core
+    blockfall_ui
 )
 
 if(MSVC)
   target_compile_options(blockfall_core PRIVATE /W4)
+  target_compile_options(blockfall_ui PRIVATE /W4)
   target_compile_options(blockfall PRIVATE /W4)
   target_compile_options(blockfall_tests PRIVATE /W4)
 else()
   target_compile_options(blockfall_core PRIVATE -Wall -Wextra -Wpedantic)
+  target_compile_options(blockfall_ui PRIVATE -Wall -Wextra -Wpedantic)
   target_compile_options(blockfall PRIVATE -Wall -Wextra -Wpedantic)
   target_compile_options(blockfall_tests PRIVATE -Wall -Wextra -Wpedantic)
 endif()

@@ -705,17 +705,19 @@ blockfall/
 - `piece.*` owns tetromino orientation data, SRS kick tables, seven-bag randomization, and queue/hold-related piece data if this remains cohesive. If queue logic makes the file unwieldy, split only that logic into `piece_queue.*`.
 - `game.*` coordinates gameplay and scoring. It should not be split into separate manager classes unless the implementation becomes genuinely difficult to navigate.
 - `input.*`, `renderer.*`, and `audio.*` are the only modules that need raylib directly.
+- `app_controller.*` owns the deterministic menu/pause/result state machine and tick-to-cue mapping; `ui_layout.*` owns shared virtual-coordinate click targets; `ui_state.h` holds the view state. None of these depend on raylib.
 - `persistence.*` uses the C++ standard library and platform environment variables.
-- Tests compile the game core without linking raylib.
+- Tests compile the game core, app controller, and UI layout without linking raylib.
 - Keep generated files and downloaded dependencies in the build directory, not in `src/`.
 
 ### 9.2 Build targets
 
-Use two principal targets:
+Use four principal targets:
 
 - `blockfall_core`: board, piece, and game logic; no raylib dependency.
-- `blockfall`: executable; links `blockfall_core` and raylib, and includes input, renderer, audio, persistence, and `main.cpp`.
-- `blockfall_tests`: test executable; links only `blockfall_core`.
+- `blockfall_ui`: raylib-free app controller, UI layout/hit-testing, and view state; links `blockfall_core`.
+- `blockfall`: executable; links `blockfall_ui` and raylib, and includes input, renderer, audio, persistence, and `main.cpp`.
+- `blockfall_tests`: test executable; links `blockfall_core` and `blockfall_ui` (no raylib).
 
 This is a useful test boundary, not a reason to create a large multi-library architecture.
 
@@ -798,7 +800,17 @@ Game logic must be deterministic and testable without raylib.
 - Sprint completes at 40 lines and records elapsed time only on success.
 - Pause freezes gravity, lock delay, and Sprint timer.
 
-### 11.4 Manual smoke tests
+### 11.4 UI controller and layout tests
+
+- Main-menu navigation, mouse selection, mode start, and quit.
+- Pause resume, restart confirmation (YES/NO), sound toggle, and return to main menu.
+- Result record updates, retry, and return to menu for Marathon and Sprint.
+- Focus-loss auto-pause and pending-input clearing.
+- Playing input merge, pause edge handling, and fixed-step edge clearing/feedback.
+- Tick-to-SFX cue mapping (including hard-drop lock suppression and T-spin/Tetris cue replacement).
+- Shared virtual-coordinate hit targets.
+
+### 11.5 Manual smoke tests
 
 - App starts with no save file.
 - Main menu can start both modes.
