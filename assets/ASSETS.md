@@ -11,17 +11,28 @@ Every third-party asset must have a clear source and license.
 
 ## Sound effects (SFX only, v1)
 
-These SFX are original WAV effects generated for Blockfall (no third-party audio samples). They may be redistributed with this project.
+All SFX come from the "Retro game sound effects" pack by **Vircon32**, licensed
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Files were
+renamed to Blockfall's slots; audio content is otherwise unmodified. Full
+attribution and original filenames are in `sounds/CREDITS.txt`.
 
-| File | Source | License | Intended use |
-|---|---|---|---|
-| `sounds/rotate.wav` | Generated for Blockfall (synthesized tone) | Original project asset (redistributable with project) | Piece rotate |
-| `sounds/lock.wav` | Generated for Blockfall (synthesized tone) | Original project asset (redistributable with project) | Piece lock/place |
-| `sounds/line-clear.wav` | Generated for Blockfall (synthesized tone) | Original project asset (redistributable with project) | Line clear (single/double/triple) |
-| `sounds/tetris-clear.wav` | Generated for Blockfall (synthesized tone) | Original project asset (redistributable with project) | Tetris / 4-line clear |
-| `sounds/level-up.wav` | Generated for Blockfall (synthesized tone) | Original project asset (redistributable with project) | Level up |
-| `sounds/game-over.wav` | Generated for Blockfall (synthesized tone) | Original project asset (redistributable with project) | Game over / top-out |
-| `sounds/sprint-complete.wav` | Generated for Blockfall (synthesized tone) | Original project asset (redistributable with project) | Sprint 40-line completion |
+Required credit line: *"Retro game sound effects" by Vircon32, licensed under CC BY 4.0.*
+
+| File | Original pack file | Intended use |
+|---|---|---|
+| `sounds/move.wav` | `SoundClick.wav` | Horizontal move (fresh press only, not DAS repeats) |
+| `sounds/rotate.wav` | `SoundJump1.wav` | Piece rotate |
+| `sounds/soft-drop.wav` | `SoundCountdown.wav` | Soft drop (throttled tick) |
+| `sounds/hard-drop.wav` | `SoundLandHeavy.wav` | Hard drop impact |
+| `sounds/hold.wav` | `SoundMechanism.wav` | Hold swap |
+| `sounds/lock.wav` | `SoundLand1.wav` | Piece lock/place |
+| `sounds/line-clear.wav` | `SoundBonus.wav` | Line clear (single/double/triple) |
+| `sounds/tetris-clear.wav` | `SoundSpecialSkill.wav` | Tetris / 4-line clear |
+| `sounds/level-up.wav` | `SoundStartLevel.wav` | Level up |
+| `sounds/game-over.wav` | `SoundGameOver.wav` | Game over / top-out |
+| `sounds/sprint-complete.wav` | `SoundReachGoal.wav` | Sprint 40-line completion |
+
+Source: https://opengameart.org/content/retro-game-sound-effects
 
 ## Notes
 - The game must start with safe fallbacks if a font or sound file is missing (per `SPECS.md`).

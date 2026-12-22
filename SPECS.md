@@ -452,7 +452,7 @@ The board and side panels should be positioned from a small layout calculation r
 Bundle only assets that are actually used:
 
 - One pixel/arcade font with a license compatible with redistribution.
-- A small set of short sound effects: rotate, move (optional), lock, line clear, Tetris clear, level up, and game over/completion.
+- A small set of short sound effects: rotate, horizontal move, soft drop, hard drop, hold, lock, line clear, Tetris clear, level up, and game over/completion.
 - Optional short looping background track only if a properly licensed original or redistributable track is available.
 
 Record the origin and license of every third-party asset in `assets/ASSETS.md`. Do not commit assets with unclear redistribution rights. The game must still start with graceful fallbacks if a non-essential audio file or font fails to load.

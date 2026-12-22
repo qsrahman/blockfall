@@ -10,6 +10,10 @@ struct LoadedSound {
     bool loaded = false;
 };
 
+LoadedSound gMove;
+LoadedSound gSoftDrop;
+LoadedSound gHardDrop;
+LoadedSound gHold;
 LoadedSound gRotate;
 LoadedSound gLock;
 LoadedSound gLineClear;
@@ -49,6 +53,10 @@ void AudioManager::load() {
     if (ready_) {
         SetMasterVolume(enabled_ ? 1.0f : 0.0f);
     }
+    gMove = loadSoundIfPresent("assets/sounds/move.wav");
+    gSoftDrop = loadSoundIfPresent("assets/sounds/soft-drop.wav");
+    gHardDrop = loadSoundIfPresent("assets/sounds/hard-drop.wav");
+    gHold = loadSoundIfPresent("assets/sounds/hold.wav");
     gRotate = loadSoundIfPresent("assets/sounds/rotate.wav");
     gLock = loadSoundIfPresent("assets/sounds/lock.wav");
     gLineClear = loadSoundIfPresent("assets/sounds/line-clear.wav");
@@ -59,6 +67,10 @@ void AudioManager::load() {
 }
 
 void AudioManager::unload() {
+    unloadSlot(gMove);
+    unloadSlot(gSoftDrop);
+    unloadSlot(gHardDrop);
+    unloadSlot(gHold);
     unloadSlot(gRotate);
     unloadSlot(gLock);
     unloadSlot(gLineClear);
@@ -79,6 +91,20 @@ void AudioManager::setEnabled(bool enabled) {
     }
 }
 
+void AudioManager::playMove() { playSlot(gMove, enabled_, ready_); }
+
+void AudioManager::playSoftDrop() {
+    // Soft drop ticks per cell (60/s); throttle so held drop reads as a soft tick, not a buzz.
+    const double now = GetTime();
+    if (now - lastSoftDropPlayedAt_ < 0.10) {
+        return;
+    }
+    lastSoftDropPlayedAt_ = now;
+    playSlot(gSoftDrop, enabled_, ready_);
+}
+
+void AudioManager::playHardDrop() { playSlot(gHardDrop, enabled_, ready_); }
+void AudioManager::playHold() { playSlot(gHold, enabled_, ready_); }
 void AudioManager::playRotate() { playSlot(gRotate, enabled_, ready_); }
 void AudioManager::playLock() { playSlot(gLock, enabled_, ready_); }
 void AudioManager::playLineClear() { playSlot(gLineClear, enabled_, ready_); }

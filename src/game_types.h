@@ -65,6 +65,10 @@ enum class LineClearKind {
 };
 
 struct GameTickEvents {
+    bool moved = false;        // horizontal shift from a fresh press (DAS repeats excluded)
+    bool softDropped = false;  // at least one cell descended via soft drop
+    bool hardDropped = false;
+    bool held = false;
     bool rotated = false;
     bool locked = false;
     int linesCleared = 0;

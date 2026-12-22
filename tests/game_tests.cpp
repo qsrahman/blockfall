@@ -345,6 +345,67 @@ void test_horizontal_movement_and_collision() {
     BF_TEST_EQ(heldGame.activePiece().origin.x, 2);
 }
 
+void test_tick_events_report_movement_actions() {
+    Game moveGame(GameRules{}, 41u);
+    moveGame.start(GameMode::Marathon);
+    setPlaceableActivePiece(moveGame, Piece{PieceType::O, Rotation::Spawn, Position{3, 10}});
+
+    InputFrame right;
+    right.moveRightPressed = true;
+    right.moveRightHeld = true;
+    moveGame.update(kFixedStepSeconds, right);
+    BF_TEST_EQ(moveGame.activePiece().origin.x, 4);
+    BF_TEST(moveGame.lastTickEvents().moved);
+
+    // A blocked press moves nothing and must not fire the cue.
+    Game blockedGame(GameRules{}, 41u);
+    blockedGame.start(GameMode::Marathon);
+    setPlaceableActivePiece(blockedGame, Piece{PieceType::O, Rotation::Spawn, Position{3, 10}});
+    GameTestAccess::setBoardCell(blockedGame, 5, 10, 1);
+    blockedGame.update(kFixedStepSeconds, right);
+    BF_TEST_EQ(blockedGame.activePiece().origin.x, 3);
+    BF_TEST_EQ(blockedGame.lastTickEvents().moved, false);
+
+    // DAS repeats keep moving the piece but stay silent.
+    Game dasGame(GameRules{}, 42u);
+    dasGame.start(GameMode::Marathon);
+    setPlaceableActivePiece(dasGame, Piece{PieceType::O, Rotation::Spawn, Position{4, 10}});
+    InputFrame holdRight;
+    holdRight.moveRightHeld = true;
+    for (int i = 0; i < 19; ++i) {  // 150ms DAS at 120Hz
+        dasGame.update(kFixedStepSeconds, holdRight);
+    }
+    BF_TEST_EQ(dasGame.activePiece().origin.x, 5);
+    BF_TEST_EQ(dasGame.lastTickEvents().moved, false);
+
+    Game softDropGame(GameRules{}, 43u);
+    softDropGame.start(GameMode::Marathon);
+    setPlaceableActivePiece(softDropGame, Piece{PieceType::O, Rotation::Spawn, Position{3, 10}});
+    InputFrame softDrop;
+    softDrop.softDropHeld = true;
+    const int yBefore = softDropGame.activePiece().origin.y;
+    for (int i = 0; i < 4 && softDropGame.activePiece().origin.y == yBefore; ++i) {
+        softDropGame.update(kFixedStepSeconds, softDrop);
+    }
+    BF_TEST(softDropGame.activePiece().origin.y > yBefore);
+    BF_TEST(softDropGame.lastTickEvents().softDropped);
+
+    Game hardDropGame(GameRules{}, 44u);
+    hardDropGame.start(GameMode::Marathon);
+    InputFrame hardDrop;
+    hardDrop.hardDropPressed = true;
+    hardDropGame.update(kFixedStepSeconds, hardDrop);
+    BF_TEST(hardDropGame.lastTickEvents().hardDropped);
+    BF_TEST(hardDropGame.lastTickEvents().locked);
+
+    Game holdGame(GameRules{}, 45u);
+    holdGame.start(GameMode::Marathon);
+    InputFrame hold;
+    hold.holdPressed = true;
+    holdGame.update(kFixedStepSeconds, hold);
+    BF_TEST(holdGame.lastTickEvents().held);
+}
+
 void test_rotation_cw_and_ccw() {
     Game game(GameRules{}, 24u);
     game.start(GameMode::Marathon);
@@ -1596,6 +1657,7 @@ int run_game_tests() {
     test_lock_delay_stops_off_ground_and_resumes();
     test_das_arr_horizontal_repeat();
     test_horizontal_neutralization_blocks_repeat();
+    test_tick_events_report_movement_actions();
     test_large_frame_delta_is_capped();
     test_hard_drop_locks_four_cells_and_scores();
     test_line_clear_scoring_and_level_progression();

@@ -214,7 +214,7 @@ Slices:
   - Main menu, pause overlay, result overlays; keyboard navigation and mouse hover/click/pressed states for UI actions.
   - Pause restart confirmation (`RESTART? YES / NO`); input-edge reset on transitions.
 - [x] **5.4 Audio (SFX only) + assets manifest**
-  - Bundle redistributable font + original SFX, add `assets/ASSETS.md` with source/license.
+  - Bundle redistributable font + SFX, add `assets/ASSETS.md` with source/license.
   - Audio load/play/mute/fallback/unload; no music.
 - [x] **5.5 Persistence + final UI polish**
   - Versioned key/value save/load/validate/atomic write in user-data dir.

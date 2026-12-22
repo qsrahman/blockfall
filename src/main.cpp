@@ -499,8 +499,12 @@ int main() {
         while (accumulator >= blockfall::kFixedStepSeconds) {
             game.update(blockfall::kFixedStepSeconds, pending);
             const blockfall::GameTickEvents& ev = game.lastTickEvents();
+            if (ev.moved) audio.playMove();
+            if (ev.softDropped) audio.playSoftDrop();
+            if (ev.hardDropped) audio.playHardDrop();
+            if (ev.held) audio.playHold();
             if (ev.rotated) audio.playRotate();
-            if (ev.locked) audio.playLock();
+            if (ev.locked && !ev.hardDropped) audio.playLock();
             if (ev.tetrisCleared) {
                 audio.playTetrisClear();
             } else if (ev.linesCleared > 0) {

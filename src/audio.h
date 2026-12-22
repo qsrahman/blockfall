@@ -10,6 +10,10 @@ public:
     void setEnabled(bool enabled);
     bool enabled() const { return enabled_; }
 
+    void playMove();
+    void playSoftDrop();
+    void playHardDrop();
+    void playHold();
     void playRotate();
     void playLock();
     void playLineClear();
@@ -23,6 +27,7 @@ private:
 
     bool enabled_ = true;
     bool ready_ = false;
+    double lastSoftDropPlayedAt_ = -1.0;
 };
 
 }  // namespace blockfall

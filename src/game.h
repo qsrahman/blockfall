@@ -43,7 +43,7 @@ private:
     void resetRun();
     bool spawnPieceType(PieceType type);
     bool spawnActivePiece();
-    void tryHold();
+    bool tryHold();
     void applyHorizontalMovement(double deltaSeconds, const InputFrame& input);
     void applyRotation(const InputFrame& input);
     bool tryMoveHorizontal(int dx);

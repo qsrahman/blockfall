@@ -1,0 +1,30 @@
+Sound effects — credits
+=======================
+
+All sound effects in this directory come from the "Retro game sound effects"
+pack by Vircon32, used under the Creative Commons Attribution 4.0
+International license (CC BY 4.0).
+
+  Author:  Vircon32
+  Pack:    Retro game sound effects
+  Source:  https://opengameart.org/content/retro-game-sound-effects
+  License: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+
+Required attribution:
+  "Retro game sound effects" by Vircon32, licensed under CC BY 4.0.
+
+Changes: files were renamed to Blockfall's sound slots. Audio content is
+otherwise unmodified.
+
+File mapping (Blockfall file <- original pack file):
+  move.wav            <- SoundClick.wav
+  rotate.wav          <- SoundJump1.wav
+  soft-drop.wav       <- SoundCountdown.wav
+  hard-drop.wav       <- SoundLandHeavy.wav
+  hold.wav            <- SoundMechanism.wav
+  lock.wav            <- SoundLand1.wav
+  line-clear.wav      <- SoundBonus.wav
+  tetris-clear.wav    <- SoundSpecialSkill.wav
+  level-up.wav        <- SoundStartLevel.wav
+  game-over.wav       <- SoundGameOver.wav
+  sprint-complete.wav <- SoundReachGoal.wav

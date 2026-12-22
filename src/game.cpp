@@ -220,27 +220,28 @@ bool Game::spawnActivePiece() {
 /**
  * Stores or swaps the active piece once per lock.
  */
-void Game::tryHold() {
+bool Game::tryHold() {
     if (holdUsed_) {
-        return;
+        return false;
     }
 
     if (!heldType_) {
         const PieceType outgoing = activePiece_.type;
         if (!spawnActivePiece()) {
-            return;
+            return false;
         }
         heldType_ = outgoing;
         holdUsed_ = true;
-        return;
+        return true;
     }
 
     const PieceType outgoing = activePiece_.type;
     if (!spawnPieceType(*heldType_)) {
-        return;
+        return false;
     }
     heldType_ = outgoing;
     holdUsed_ = true;
+    return true;
 }
 
 /**
@@ -334,8 +335,8 @@ void Game::applyHorizontalMovement(double deltaSeconds, const InputFrame& input)
         horizontalHeldDirection_ = dir;
         dasElapsedSeconds_ = 0.0;
         arrElapsedSeconds_ = 0.0;
-        if (pressed) {
-            (void)move();
+        if (pressed && move()) {
+            lastTickEvents_.moved = true;
         }
         return;
     }
@@ -433,6 +434,7 @@ void Game::hardDrop() {
     const Piece landed = ghostPiece();
     stats_.score += 2 * (landed.origin.y - activePiece_.origin.y);
     activePiece_ = landed;
+    lastTickEvents_.hardDropped = true;
     lockActivePiece();
 }
 
@@ -558,7 +560,7 @@ void Game::update(double fixedDeltaSeconds, const InputFrame& input) {
 
     // A hold resolves the whole piece transition, so other inputs this tick are ignored.
     if (input.holdPressed && holdAvailable()) {
-        tryHold();
+        lastTickEvents_.held = tryHold();
         return;
     }
 
@@ -577,6 +579,9 @@ void Game::update(double fixedDeltaSeconds, const InputFrame& input) {
         accumulator -= interval;
         if (!tryMoveDown(softDrop)) {
             break;  // Grounded: lock delay decides when to lock.
+        }
+        if (softDrop) {
+            lastTickEvents_.softDropped = true;
         }
     }
 

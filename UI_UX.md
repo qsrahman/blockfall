@@ -419,6 +419,9 @@ The initial release should use a small set of short effects. Keep audio optional
 
 | Event | Feedback |
 |---|---|
+| Horizontal move | Quiet tick on a fresh press only |
+| Soft drop | Soft ticking while descending (throttled) |
+| Hold | Short swap blip |
 | Rotate | Short, quiet tick |
 | Hard drop | Firm impact |
 | Piece lock | Soft placement sound |
