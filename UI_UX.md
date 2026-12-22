@@ -170,7 +170,7 @@ The gameplay screen is the most important screen and should be visible immediate
 
 - The board must be the dominant visual element.
 - Draw a dark board background, subtle grid lines, and a clear outer border.
-- Draw locked minos with a stable tetromino color and a small inset highlight/shadow for a beveled arcade-block effect.
+- Draw locked minos with a stable tetromino color and crisp faceted gem-style shading (bright upper-left facet, darker lower-right corner, thin dark outline) for the arcade-block look.
 - Draw the ghost before the active piece. Use a translucent fill or outlined cells; it must remain distinguishable from locked cells.
 - Draw the active piece at full brightness.
 - Keep the spawn area hidden. Do not draw active-piece minos that are above the visible row boundary.

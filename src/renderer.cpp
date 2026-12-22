@@ -219,27 +219,49 @@ void drawCell(int x, int y, Color fill, bool ghost = false) {
         return;
     }
 
+    // Pixel Gem: upper-left light facet, bright corner wedge, dark lower-right facet.
     const int inner = kCellSize - 2;
+    const float left = static_cast<float>(x + 1);
+    const float top = static_cast<float>(y + 1);
+    const float right = left + static_cast<float>(inner);
+    const float bottom = top + static_cast<float>(inner);
+    const float corner = static_cast<float>(inner) * 0.62f;
+    const float shade = static_cast<float>(inner) * 0.55f;
+
     DrawRectangle(x + 1, y + 1, inner, inner, fill);
-    DrawRectangle(x + 2, y + 2, inner - 2, 4, Fade(RAYWHITE, 0.30f));
-    DrawRectangle(x + 2, y + 2, 4, inner - 2, Fade(RAYWHITE, 0.14f));
-    DrawRectangle(x + 2, y + inner - 4, inner - 2, 3, Fade(BLACK, 0.28f));
-    DrawRectangle(x + inner - 4, y + 2, 3, inner - 2, Fade(BLACK, 0.20f));
-    DrawRectangleLinesEx(
-        Rectangle{static_cast<float>(x + 1), static_cast<float>(y + 1),
-                  static_cast<float>(inner), static_cast<float>(inner)},
-        1.0f, mixColor(fill, BLACK, 0.45f));
+    DrawTriangle({left, top}, {right, top}, {left, bottom},
+                 mixColor(fill, WHITE, 0.20f));
+    DrawTriangle({left, top}, {left + corner, top}, {left, top + corner},
+                 mixColor(fill, WHITE, 0.48f));
+    DrawTriangle({right, bottom}, {right - shade, bottom}, {right, bottom - shade},
+                 mixColor(fill, BLACK, 0.36f));
+    DrawLineEx({left, bottom}, {right, top}, 1.0f, mixColor(fill, BLACK, 0.22f));
+    DrawRectangleLinesEx(Rectangle{left, top, static_cast<float>(inner),
+                                   static_cast<float>(inner)},
+                         1.0f, mixColor(fill, BLACK, 0.50f));
 }
 
 void drawPreviewCell(int x, int y, int size, Color fill) {
+    const float left = static_cast<float>(x);
+    const float top = static_cast<float>(y);
+    const float right = left + static_cast<float>(size);
+    const float bottom = top + static_cast<float>(size);
+    const float corner = static_cast<float>(size) * 0.62f;
+    const float shade = static_cast<float>(size) * 0.55f;
+
     DrawRectangle(x, y, size, size, fill);
+    DrawTriangle({left, top}, {right, top}, {left, bottom},
+                 mixColor(fill, WHITE, 0.20f));
+    DrawTriangle({left, top}, {left + corner, top}, {left, top + corner},
+                 mixColor(fill, WHITE, 0.48f));
+    DrawTriangle({right, bottom}, {right - shade, bottom}, {right, bottom - shade},
+                 mixColor(fill, BLACK, 0.36f));
     if (size >= 14) {
-        DrawRectangle(x + 2, y + 2, size - 4, 2, Fade(RAYWHITE, 0.22f));
+        DrawLineEx({left, bottom}, {right, top}, 1.0f, mixColor(fill, BLACK, 0.22f));
     }
     DrawRectangleLinesEx(
-        Rectangle{static_cast<float>(x), static_cast<float>(y), static_cast<float>(size),
-                  static_cast<float>(size)},
-        1.0f, mixColor(fill, BLACK, 0.45f));
+        Rectangle{left, top, static_cast<float>(size), static_cast<float>(size)},
+        1.0f, mixColor(fill, BLACK, 0.50f));
 }
 
 void drawPiecePreview(PieceType type, int centerX, int centerY, int cellSize, Color color) {
