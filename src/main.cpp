@@ -206,12 +206,23 @@ void handleTickFeedback(const blockfall::GameTickEvents& ev, blockfall::UiViewSt
     }
 }
 
+// macOS bundles keep assets in Contents/Resources; switching there keeps the
+// relative "assets/..." paths working regardless of the launch directory.
+void useBundledAssetsIfPresent() {
+    const std::string appDir = GetApplicationDirectory();
+    const std::string resources = appDir + "../Resources";
+    if (DirectoryExists((resources + "/assets").c_str())) {
+        ChangeDirectory(resources.c_str());
+    }
+}
+
 }  // namespace
 
 int main() {
     constexpr int kScreenWidth = 960;
     constexpr int kScreenHeight = 720;
 
+    useBundledAssetsIfPresent();
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(kScreenWidth, kScreenHeight, "Blockfall");
     SetWindowMinSize(800, 600);

@@ -2,6 +2,8 @@
 /build/
 /build-release/
 /build-asan/
+/build-dist/
+/dist/
 /out/
 /cmake-build-*/
 /CMakeUserPresets.json

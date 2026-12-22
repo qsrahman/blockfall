@@ -34,6 +34,12 @@ Required credit line: *"Retro game sound effects" by Vircon32, licensed under CC
 
 Source: https://opengameart.org/content/retro-game-sound-effects
 
+## App icon
+
+| File | Source | License | Notes |
+|---|---|---|---|
+| `packaging/macos/Blockfall.icns` | Generated for Blockfall by `packaging/macos/make_icon.py` from the game's Pixel Gem palette | Original project asset (redistributable with project) | macOS bundle icon (`Blockfall.app`). Regenerate with `python3 packaging/macos/make_icon.py`. |
+
 ## Notes
 - The game must start with safe fallbacks if a font or sound file is missing (per `SPECS.md`).
 - Do not add assets with unclear redistribution rights.

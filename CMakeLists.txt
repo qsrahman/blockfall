@@ -2,6 +2,10 @@ cmake_minimum_required(VERSION 3.22)
 
 project(Blockfall LANGUAGES C CXX VERSION 0.1.0)
 
+if(APPLE AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
+  set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum supported macOS version")
+endif()
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -52,13 +56,49 @@ target_link_libraries(blockfall
     raylib
 )
 
+if(APPLE)
+  set_target_properties(blockfall PROPERTIES
+    OUTPUT_NAME "Blockfall"
+    MACOSX_BUNDLE TRUE
+    MACOSX_BUNDLE_BUNDLE_NAME "Blockfall"
+    MACOSX_BUNDLE_GUI_IDENTIFIER "com.qsrahman.blockfall"
+    MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+    MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+    MACOSX_BUNDLE_ICON_FILE "Blockfall.icns"
+    MACOSX_BUNDLE_COPYRIGHT "Blockfall contributors"
+    MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/Info.plist.in"
+  )
+  set(BLOCKFALL_ASSET_DIR "$<TARGET_BUNDLE_CONTENT_DIR:blockfall>/Resources/assets")
+else()
+  set(BLOCKFALL_ASSET_DIR "$<TARGET_FILE_DIR:blockfall>/assets")
+endif()
+
 add_custom_command(
   TARGET blockfall POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_directory
     "${CMAKE_CURRENT_SOURCE_DIR}/assets"
-    "$<TARGET_FILE_DIR:blockfall>/assets"
-  COMMENT "Copying assets next to blockfall executable"
+    "${BLOCKFALL_ASSET_DIR}"
+  COMMENT "Copying assets into app resources"
 )
+
+if(APPLE)
+  find_program(BLOCKFALL_CODESIGN codesign)
+  add_custom_command(
+    TARGET blockfall POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      "${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/Blockfall.icns"
+      "$<TARGET_BUNDLE_CONTENT_DIR:blockfall>/Resources/Blockfall.icns"
+    COMMENT "Bundling app icon"
+  )
+  if(BLOCKFALL_CODESIGN)
+    add_custom_command(
+      TARGET blockfall POST_BUILD
+      COMMAND ${BLOCKFALL_CODESIGN} --force --sign - "$<TARGET_BUNDLE_DIR:blockfall>"
+      COMMENT "Ad-hoc signing Blockfall.app"
+      VERBATIM
+    )
+  endif()
+endif()
 
 add_executable(blockfall_tests
   tests/test_main.cpp

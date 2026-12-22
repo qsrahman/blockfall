@@ -32,7 +32,13 @@ cmake --build build-release --config Release
 ctest --test-dir build-release --output-on-failure
 ```
 
-Run the app from its build output directory so asset paths resolve predictably:
+On macOS the build produces `build-release/Blockfall.app`:
+
+```bash
+open build-release/Blockfall.app
+```
+
+Elsewhere, run the executable from its build output directory so asset paths resolve:
 
 ```bash
 cd build
@@ -41,8 +47,31 @@ cd build
 
 Notes:
 - The first configure may take a while because raylib is downloaded/built by CMake.
-- `assets/` is copied next to the built executable as a post-build step.
+- On macOS, `assets/` and the app icon are copied into `Blockfall.app/Contents/Resources`, and the bundle is ad-hoc signed after each build. Assets are copied next to the executable on other platforms.
 - `blockfall_core` contains deterministic game logic and is kept free of raylib dependencies; `blockfall_tests` links only `blockfall_core`.
+
+## Package a self-contained macOS app
+
+Build a universal (Apple Silicon + Intel) Release bundle:
+
+```bash
+cmake -S . -B build-dist -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+cmake --build build-dist --config Release
+```
+
+The result is `build-dist/Blockfall.app` with the font, SFX, and icon inside the bundle. It runs from any directory (including Finder) and keeps saves in `~/Library/Application Support/Blockfall/`.
+
+Zip it for sharing:
+
+```bash
+mkdir -p dist
+ditto -c -k --keepParent build-dist/Blockfall.app dist/Blockfall-0.1.0-macos.zip
+```
+
+Notes:
+- The bundle is ad-hoc signed, not notarized. Recipients may need to right-click → **Open** the first time, or run `xattr -dr com.apple.quarantine Blockfall.app` on a downloaded copy.
+- The minimum supported version is macOS 11.0 (`CMAKE_OSX_DEPLOYMENT_TARGET`).
+- The app icon is generated from the game's own Pixel Gem palette: `python3 packaging/macos/make_icon.py` (requires Pillow and `iconutil`).
 
 ## Play
 
