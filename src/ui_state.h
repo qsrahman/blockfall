@@ -11,6 +11,7 @@ struct UiViewState {
     int pauseRestartConfirmIndex = 1;  // 0=Yes, 1=No
     int resultIndex = 0;        // 0=Retry, 1=Main Menu
     bool soundEnabled = true;
+    bool musicEnabled = true;
     int bestMarathonScore = 0;
     int bestSprintTimeMs = 0;
     bool hasBestSprintTime = false;

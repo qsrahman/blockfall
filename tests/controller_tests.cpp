@@ -155,6 +155,23 @@ void test_controller_pause_menu_sound_and_main_menu() {
     BF_TEST(controller.saveDirty());
     controller.clearSaveDirty();
 
+    // Music has its own toggle and persists separately from the master sound.
+    input = noInput();
+    input.toggleMusic = true;
+    controller.handleFrame(input, noGameplay());
+    BF_TEST_EQ(ui.musicEnabled, false);
+    BF_TEST_EQ(save.musicEnabled, false);
+    BF_TEST_EQ(ui.soundEnabled, false);
+    BF_TEST(controller.saveDirty());
+    controller.clearSaveDirty();
+    input = noInput();
+    input.toggleMusic = true;
+    controller.handleFrame(input, noGameplay());
+    BF_TEST_EQ(ui.musicEnabled, true);
+    BF_TEST_EQ(save.musicEnabled, true);
+    BF_TEST(controller.saveDirty());
+    controller.clearSaveDirty();
+
     // Move to SOUND and activate it.
     input = noInput();
     input.down = true;
@@ -363,6 +380,62 @@ void test_tick_cues_mapping() {
     BF_TEST(!cues.lineClear);
 }
 
+void test_controller_menu_repeat_events() {
+    Game game(GameRules{}, 17u);
+    UiViewState ui{};
+    SaveData save{};
+    AppController controller(game, ui, save);
+
+    UiInput input = noInput();
+    input.downRepeat = true;
+    FrameOutcome outcome = controller.handleFrame(input, noGameplay());
+    BF_TEST(outcome.uiHandled);
+    BF_TEST_EQ(ui.mainMenuIndex, 1);
+    input = noInput();
+    input.upRepeat = true;
+    controller.handleFrame(input, noGameplay());
+    BF_TEST_EQ(ui.mainMenuIndex, 0);
+
+    // Menu lists accept repeats; the two-way restart confirmation does not.
+    game.start(GameMode::Marathon);
+    InputFrame gameplay = noGameplay();
+    gameplay.pausePressed = true;
+    controller.handleFrame(noInput(), gameplay);
+    BF_TEST_EQ(game.state(), GameState::Paused);
+    input = noInput();
+    input.downRepeat = true;
+    controller.handleFrame(input, noGameplay());
+    BF_TEST_EQ(ui.pauseIndex, 1);
+    input = noInput();
+    input.upRepeat = true;
+    controller.handleFrame(input, noGameplay());
+    BF_TEST_EQ(ui.pauseIndex, 0);
+
+    ui.pauseRestartConfirm = true;
+    ui.pauseRestartConfirmIndex = 1;
+    input = noInput();
+    input.upRepeat = true;
+    controller.handleFrame(input, noGameplay());
+    BF_TEST_EQ(ui.pauseRestartConfirmIndex, 1);
+    input = noInput();
+    input.left = true;
+    controller.handleFrame(input, noGameplay());
+    BF_TEST_EQ(ui.pauseRestartConfirmIndex, 0);
+
+    ui.pauseRestartConfirm = false;
+    game.resume();
+    game.pause();
+    GameTestAccess::setBoardCell(game, 0, 1, cellFor(PieceType::J));
+    game.resume();
+    GameTestAccess::lockActivePiece(game);
+    BF_TEST_EQ(game.state(), GameState::GameOver);
+    controller.handleFrame(noInput(), noGameplay());
+    input = noInput();
+    input.downRepeat = true;
+    controller.handleFrame(input, noGameplay());
+    BF_TEST_EQ(ui.resultIndex, 1);
+}
+
 void test_ui_layout_hit_testing() {
     BF_TEST(blockfall::uiMainMenuMarathonHit(300, 200));
     BF_TEST(!blockfall::uiMainMenuMarathonHit(10, 10));
@@ -390,6 +463,7 @@ int run_controller_tests() {
     test_controller_playing_focus_auto_pause_and_input_merge();
     test_controller_step_fixed_clears_edges_and_updates_feedback();
     test_tick_cues_mapping();
+    test_controller_menu_repeat_events();
     test_ui_layout_hit_testing();
 
     std::cout << "controller_tests: " << (counts().run - counts().failed) << "/" << counts().run

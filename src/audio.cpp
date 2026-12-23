@@ -23,6 +23,15 @@ LoadedSound gLevelUp;
 LoadedSound gGameOver;
 LoadedSound gSprintComplete;
 
+Music gMusic{};
+bool gMusicLoaded = false;
+bool gMusicStarted = false;
+bool gMusicPaused = false;
+
+// Original looping track peaks around 0.64 full scale at unity; 0.45 keeps it
+// clearly underneath the SFX mix. Master mute still controls everything.
+constexpr float kMusicVolume = 0.45f;
+
 // Per-cue levels balance measured WAV loudness (RMS) so frequent movement ticks
 // sit below placement and reward cues, and no cue clips past full scale.
 constexpr float kMoveVolume = 0.47f;          // raw -13.5 dBFS -> about -20.0
@@ -84,9 +93,37 @@ void AudioManager::load() {
     gLevelUp = loadSoundIfPresent("assets/sounds/level-up.wav", kLevelUpVolume);
     gGameOver = loadSoundIfPresent("assets/sounds/game-over.wav", kGameOverVolume);
     gSprintComplete = loadSoundIfPresent("assets/sounds/sprint-complete.wav", kSprintCompleteVolume);
+
+    if (ready_) {
+        const char* musicPath = "assets/music/blockfall-theme.wav";
+        if (FileExists(musicPath)) {
+            gMusic = LoadMusicStream(musicPath);
+            gMusicLoaded = IsMusicValid(gMusic);
+            if (gMusicLoaded) {
+                gMusic.looping = true;
+                SetMusicVolume(gMusic, kMusicVolume);
+                if (musicEnabled_) {
+                    PlayMusicStream(gMusic);
+                    gMusicStarted = true;
+                    gMusicPaused = false;
+                }
+            } else {
+                UnloadMusicStream(gMusic);
+                gMusic = {};
+            }
+        }
+    }
 }
 
 void AudioManager::unload() {
+    if (gMusicLoaded) {
+        StopMusicStream(gMusic);
+        UnloadMusicStream(gMusic);
+        gMusic = {};
+        gMusicLoaded = false;
+        gMusicStarted = false;
+        gMusicPaused = false;
+    }
     unloadSlot(gMove);
     unloadSlot(gSoftDrop);
     unloadSlot(gHardDrop);
@@ -105,10 +142,36 @@ void AudioManager::unload() {
     ready_ = false;
 }
 
+void AudioManager::update() {
+    if (ready_ && gMusicLoaded) {
+        UpdateMusicStream(gMusic);
+    }
+}
+
 void AudioManager::setEnabled(bool enabled) {
     enabled_ = enabled;
     if (ready_) {
         SetMasterVolume(enabled_ ? 1.0f : 0.0f);
+    }
+}
+
+void AudioManager::setMusicEnabled(bool enabled) {
+    musicEnabled_ = enabled;
+    if (!ready_ || !gMusicLoaded) {
+        return;
+    }
+    if (enabled) {
+        if (!gMusicStarted) {
+            PlayMusicStream(gMusic);
+            gMusicStarted = true;
+            gMusicPaused = false;
+        } else if (gMusicPaused) {
+            ResumeMusicStream(gMusic);
+            gMusicPaused = false;
+        }
+    } else if (gMusicStarted && !gMusicPaused) {
+        PauseMusicStream(gMusic);
+        gMusicPaused = true;
     }
 }
 

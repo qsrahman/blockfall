@@ -165,7 +165,7 @@ The gameplay screen is the most important screen and should be visible immediate
 │                         │  └────────────────────┘  │       └──────────────┘  │
 │                         └──────────────────────────┘                         │
 │                                                                              │
-│                   [P / ESC] PAUSE                         [M] SOUND          │
+│             [P / ESC] PAUSE               [M] SOUND   [N] MUSIC              │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -228,7 +228,7 @@ Use short, low-distraction feedback:
 - Four-line clear: stronger but brief `TETRIS` callout.
 - T-spin: show `T-SPIN` or `T-SPIN MINI` with the line-clear label.
 - Combo: show `COMBO xN` briefly; do not let it cover the active piece.
-- Level increase: brief `LEVEL UP` notice centered around 25% of the board height.
+- Level increase: brief `LEVEL UP` notice centered around 40% of the board height (below line-clear callouts, which sit at 25%).
 - Sprint completion: transition to the results overlay after the 40th line has been processed.
 
 All visual effects are presentation-only. They must not change collision, lock, gravity, score, or line-clear timing.
@@ -263,7 +263,7 @@ The main menu should let the player start either mode in one action, understand 
 │             └──────────────────────┘  └──────────────────────┘               │
 │                                                                              │
 │                   ↑ / ↓ SELECT     ENTER START                              │
-│                   M SOUND ON/OFF    ESC QUIT                                 │
+│            M SOUND ON/OFF   N MUSIC ON/OFF   ESC / Q QUIT                   │
 │                                                                              │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -275,7 +275,7 @@ The main menu should let the player start either mode in one action, understand 
 - Up/Down or W/S changes selection.
 - Enter starts the selected mode immediately.
 - Escape or Q requests application exit. Closing the window remains available through the normal desktop window controls.
-- M toggles sound on/off; display a clear `SOUND ON` / `SOUND OFF` indicator.
+- M toggles master sound on/off; N independently toggles background music; show clear `SOUND: ON/OFF` and `MUSIC: ON/OFF` indicators.
 - Show the best Marathon score and best Sprint time in compact record panels.
 - Show the app version (for example, `v1.0.0`) in the bottom-right corner.
 - Include a short controls hint at the bottom.
@@ -299,7 +299,7 @@ Pause should overlay the current gameplay screen instead of replacing it. Dim th
                  │         RESTART              │
                  │         SOUND: ON            │
                  │         MAIN MENU            │
-                 │                              │
+                 │   M SOUND: ON   N MUSIC: ON  │
                  │     ENTER SELECT  ESC BACK   │
                  └──────────────────────────────┘
 ```
@@ -310,6 +310,7 @@ Pause should overlay the current gameplay screen instead of replacing it. Dim th
 - Resume returns to exactly the same board, active piece, queue, hold state, and statistics.
 - Restart starts a new run of the same mode. Because this discards the current run, require one additional confirmation selection (`RESTART? YES / NO`) or make the restart item explicitly confirmable.
 - Sound toggles the master sound setting and updates its label immediately.
+- N toggles background music independently of the master sound and updates its visible status immediately.
 - Main Menu abandons the current run and returns to the main menu. Do not save an incomplete Sprint time as a record.
 - Up/Down navigates; Enter activates; Escape resumes gameplay.
 - The Sprint timer, gravity, lock delay, and other simulation timers remain frozen while paused.
@@ -364,6 +365,7 @@ When the player tops out before clearing 40 lines, show:
 - Up/Down changes selection; Enter activates.
 - Escape returns to the main menu.
 - Do not let a key held during the final game tick accidentally activate a result-screen item. Require a fresh key press after the result screen appears.
+- Show the current `SOUND: ON/OFF` and `MUSIC: ON/OFF` state; `M` and `N` remain available on the result overlay.
 
 ---
 
@@ -396,15 +398,18 @@ Do not show the complete controls list over the active board. Show the compact c
 | Activate | Enter / Space |
 | Back / resume | Escape |
 | Toggle sound | M |
+| Toggle background music | N |
 | Quit from main menu | Q |
 | Toggle fullscreen (any screen) | F11 / Alt+Enter |
 
+`M` and `N` are available on every screen, including the result overlays, and persist immediately.
+
 ### 8.3 Input behavior
 
-- Menu navigation responds to fresh key presses, with a modest repeat delay if a key is held.
-- Gameplay movement uses the DAS/ARR behavior specified in `SPECS.md`.
+- Menu navigation responds to fresh key presses. Holding Up/Down (or W/S) repeats after 350 ms, then every 90 ms; left/right confirmation choices stay fresh-press only.
+- Gameplay movement uses the DAS/ARR behavior specified in `SPECS.md`; gameplay edges remain fresh-press only (DAS/ARR is handled by the simulation).
 - Menu input and gameplay input must not both consume the same key press during a state transition.
-- Clear or rebase input edge state when entering/leaving pause and result screens to prevent accidental actions.
+- Clear or rebase input edge/repeat state when entering/leaving pause and result screens so a held key cannot immediately move the new menu or fire a fresh press.
 - A click target, if provided, must have a visible hover and pressed state. Do not make essential actions available only by mouse hover.
 
 ### 8.4 Focus indication
@@ -422,7 +427,7 @@ Do not communicate selection only by changing text color.
 
 ## 9. Audio and feedback
 
-The initial release should use a small set of short effects. Keep audio optional and make all sound controllable with one master toggle.
+The initial release should use a small set of short effects. Keep audio optional with a master sound toggle and a separate background-music toggle.
 
 | Event | Feedback |
 |---|---|
@@ -438,14 +443,15 @@ The initial release should use a small set of short effects. Keep audio optional
 | Level increase | Brief ascending cue |
 | Game over | Short descending cue |
 | Sprint complete | Positive completion cue |
+| Background music | Original looping chiptune theme; separate persistent `N` toggle |
 
 Guidelines:
 
 - Do not play a sound for every DAS/ARR movement repeat.
 - Avoid overly loud or long sounds.
-- Sound mute state persists between launches.
+- Master sound and music mute states persist independently between launches.
 - Missing audio assets must not prevent the game from starting.
-- Do not bundle music until an original or clearly licensed track is available. The game remains complete without background music.
+- The bundled theme (`assets/music/blockfall-theme.wav`) is an original Blockfall composition generated by `packaging/music/make_track.py`; keep its provenance in `assets/ASSETS.md`. A missing or invalid music file falls back silently.
 
 ---
 
@@ -458,7 +464,7 @@ The visual direction is intentionally retro, but usability takes priority over i
 - Preserve piece shape silhouettes and use a clearly distinct ghost treatment.
 - Avoid rapid flashing, large screen shakes, and effects that obscure the board.
 - Ensure all core actions and menu actions work with the keyboard.
-- Provide a visible sound on/off state.
+- Provide visible sound and music on/off states.
 - Use concise labels and consistent placement for score, level, lines, and timer.
 - Do not make text smaller than the 12–14 px logical range at the base viewport except for decorative details.
 - Keep animation cosmetic; no information should be available only through animation or audio.
@@ -473,12 +479,13 @@ Keep the UI implementation deliberately small. There is no need for a widget too
 
 Recommended responsibilities:
 
-- `Renderer` draws the board, panels, text, menus, and overlays from the current game state and small UI view-state values.
-- `Input` translates raylib keys into gameplay actions and simple UI actions such as `UiUp`, `UiDown`, `UiConfirm`, `UiBack`, and `ToggleSound`.
-- The application controller (`app_controller.*`, raylib-free) owns the menu/pause/result state machine, current menu selection, sound toggle, record updates, focus auto-pause, and transient feedback. The loop feeds it input frames and draws the resulting state.
+- `renderer.*` composes the board, HUD, menus, and overlays from the current game state and small UI view-state values.
+- `ui_draw.*` holds the centralized palette, font loading, text fitting, buttons/cards, and board/preview primitives used by the renderer.
+- `input.cpp` samples raylib raw key/mouse state. `input_mapping.*` (blockfall_ui, raylib-free) translates held states into gameplay/UI fresh edges, menu key repeats, and transition rebasing.
+- The application controller (`app_controller.*`, raylib-free) owns the menu/pause/result state machine, current menu selection, master sound/music toggles, record updates, focus auto-pause, and transient feedback. The loop feeds it input frames and draws the resulting state.
 - `ui_layout.*` holds the shared virtual-coordinate click targets so drawing and hit-testing stay in sync; `ui_state.h` holds the view-state value passed to the renderer.
 - `Game` remains responsible for gameplay state and rules only. It must not know about pixel coordinates, fonts, menu focus, or raylib.
-- `Persistence` stores the sound setting and existing local records.
+- `Persistence` stores master sound, music, and existing local records.
 
 A small collection of drawing helpers is sufficient, for example:
 
@@ -537,7 +544,7 @@ The UI/UX implementation is complete when:
 - Pause freezes all gameplay and Sprint timing while preserving the current run.
 - Restart and return-to-menu actions behave as described and do not accidentally trigger from a key held during a transition.
 - Marathon, Sprint success, and Sprint failure results show the correct summary and actions.
-- Sound can be toggled and the preference persists.
-- Missing font/audio assets have safe fallbacks and do not crash the application.
+- Master sound and background music can be toggled independently and both preferences persist.
+- Missing font/SFX/music assets have safe fallbacks and do not crash the application.
 - Resizing preserves the interface aspect ratio and does not distort the board cells.
 - UI animation and audio never affect game logic or simulation timing.

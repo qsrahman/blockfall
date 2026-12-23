@@ -1,7 +1,7 @@
 # Blockfall — Implementation Plan
 
 ## Status
-- **State:** Phases 1-6.2 complete; v1 macOS release-ready (Windows/Linux portable/pending smoke). Post-v1 UI fixes applied (menu overflow + spec/UX leftovers).
+- **State:** Phases 1-6.2 complete; v1 macOS release-ready (Windows/Linux portable/pending smoke). Post-v1 UI/UX, input-mapping, music, and renderer-split polish applied.
 - **Target:** macOS-first initial implementation (code kept cross-platform per specs)
 - **Source of truth:** [`SPECS.md`](SPECS.md) and [`UI_UX.md`](UI_UX.md)
 - **Known gaps:** only platform smoke/ASan-leak limitation remain (see “Known gaps / leftovers”).
@@ -25,7 +25,7 @@ Suggested slice size:
 
 ## Locked decisions
 - **Assets:** Bundle redistributable font + SFX under `assets/`; document source/license in `assets/ASSETS.md`. Keep safe fallbacks (default font / missing audio must not crash).
-- **Music:** **SFX only** for v1 (no background music track/loop, no music setting required).
+- **Music:** SFX plus an original looping chiptune theme (`assets/music/blockfall-theme.wav`) with a separate persistent `N` toggle (added post-v1).
 - **Input:** Keyboard support is complete; add **mouse support for UI actions** (main menu, pause/result overlays, sound toggle) with visible hover/pressed/focus states. No mouse gameplay-board interaction.
 - **Platform scope:** Build and smoke-test on **macOS first**; keep CMake/code portable for later Windows/Linux validation.
 - **Pause restart:** Pause menu `RESTART` uses an in-overlay confirmation: **`RESTART? YES / NO`**.
@@ -35,7 +35,7 @@ Suggested slice size:
 - Modern rules: 10x20 visible board + 2 hidden rows, 7-bag randomizer (seedable), SRS (JLSTZ + I kick tables), ghost, hold (once per lock), soft/hard drop, lock delay/reset cap, T-spin/combo/back-to-back scoring, level progression.
 - Modes: **Marathon** and **Sprint (40 lines)**.
 - Retro 960x720 (4:3) virtual UI with letterboxing, keyboard-first + mouse UI support.
-- Local persistence: best Marathon score, best Sprint time, sound enabled, format version.
+- Local persistence: best Marathon score, best Sprint time, sound enabled, music enabled, format version.
 - Deterministic core tests (no raylib dependency in core tests).
 
 ## Non-goals (v1)
@@ -47,7 +47,8 @@ Suggested slice size:
 
 ## Architecture & boundaries
 - **`blockfall_core`** (static/lib, no raylib): board, piece data/SRS, randomizer/queue/hold rules, game rules/state/scoring/timers. Deterministic and unit-tested.
-- **`blockfall`** (executable, raylib): window loop, input mapping, renderer, audio, persistence, asset loading, main/app wiring.
+- **`blockfall_ui`** (raylib-free): app controller, input mapping (edges/repeats), UI layout/hit targets.
+- **`blockfall`** (executable, raylib): window loop, raylib input sampling, renderer + UI draw helpers, audio, persistence, asset loading, main/app wiring.
 - **`blockfall_tests`** (executable, no raylib): small dependency-free test harness + core tests.
 
 Rules:
@@ -68,8 +69,9 @@ Rules:
 ├── UI_UX.md
 ├── .gitignore
 ├── assets/
-│   ├── fonts/                     # bundled CC0/free pixel font
-│   ├── sounds/                    # bundled CC0/free SFX
+│   ├── fonts/                     # bundled OFL pixel font
+│   ├── music/                     # original looping theme (generated)
+│   ├── sounds/                    # bundled CC BY 4.0 SFX
 │   └── ASSETS.md                  # source + license for every asset
 ├── src/
 │   ├── main.cpp                   # app loop / screen flow / UI view state
@@ -77,8 +79,10 @@ Rules:
 │   ├── board.h / board.cpp
 │   ├── piece.h / piece.cpp        # geometry, SRS kicks, bag/queue (split only if needed)
 │   ├── game.h / game.cpp
-│   ├── input.h / input.cpp        # raylib -> InputFrame / UI actions
-│   ├── renderer.h / renderer.cpp
+│   ├── input.h / input.cpp        # raylib raw key/mouse sampling
+│   ├── input_mapping.h / .cpp     # raylib-free gameplay/UI edges + menu repeat
+│   ├── ui_draw.h / ui_draw.cpp    # palette, font, text/widget/card helpers
+│   ├── renderer.h / renderer.cpp  # screen composition and overlays
 │   ├── audio.h / audio.cpp
 │   ├── persistence.h / persistence.cpp
 └── tests/
@@ -213,9 +217,9 @@ Slices:
 - [x] **5.3 Menu + overlays + UI input**
   - Main menu, pause overlay, result overlays; keyboard navigation and mouse hover/click/pressed states for UI actions.
   - Pause restart confirmation (`RESTART? YES / NO`); input-edge reset on transitions.
-- [x] **5.4 Audio (SFX only) + assets manifest**
+- [x] **5.4 Audio + assets manifest**
   - Bundle redistributable font + SFX, add `assets/ASSETS.md` with source/license.
-  - Audio load/play/mute/fallback/unload; no music.
+  - Audio load/play/mute/fallback/unload; original looping theme with separate persistent `N` toggle added post-v1.
 - [x] **5.5 Persistence + final UI polish**
   - Versioned key/value save/load/validate/atomic write in user-data dir.
   - Persist best score/time + sound setting; wire `NEW RECORD` and sound indicator.
@@ -276,12 +280,12 @@ Local reference: `/Users/qsami/Projects/raylib/tetris-game-with-raylib` (analyze
 - **Timing bugs:** keep simulation fixed-step and independent from rendering; freeze all gameplay timers on pause.
 - **Asset licensing:** only bundle assets with clear redistribution terms; record provenance in `assets/ASSETS.md`.
 - **Reference-code leakage:** do not copy code/assets from the local tutorial project; reimplement to match Blockfall specs and keep licensing clear.
-- **Scope creep:** no music/editor/networking/settings bloat beyond spec.
+- **Scope creep:** no editor/networking/settings bloat beyond spec.
 - **Cross-platform drift:** avoid macOS-only paths/APIs outside persistence/platform helpers; validate Windows/Linux later.
 
 ## Known gaps / leftovers (synced 2026-12-21)
 - **Platform validation:** macOS Debug/Release/tests/smoke/ASan+UBSan verified. Windows and Linux remain portable by code/CMake but are not smoke-tested. macOS ASan does not support leak reporting (`detect_leaks` unavailable), so no leak verdict is claimed.
-- **Not implemented by design (v1 non-goals):** no background music, controller support, configurable key bindings, online features, or CMake presets.
+- **Not implemented by design (v1 non-goals):** no controller support, configurable key bindings, online features, or CMake presets.
 
 Resolved in post-v1 polish:
 - Sprint timer now uses hundredths (`MM:SS.hh`).
@@ -291,6 +295,7 @@ Resolved in post-v1 polish:
 - `R` restarts: during gameplay it opens pause restart confirmation (default `YES`, `Enter` confirms), in pause it opens the same confirmation, and on result screens it starts a fresh run.
 - New runs/restarts/main-menu resets pick a random seed (`std::random_device`), while explicit-seed tests remain deterministic.
 - Post-v1 polish: auto-pause on focus loss, `F11`/`Alt+Enter` fullscreen, T-spin SFX slot, per-cue SFX loudness balancing, version `v1.0.0` in UI/bundles, window/Dock icon for non-bundle runs, `scripts/package-macos.sh` (ad-hoc or Developer ID + notarization), state-aware window title, cursor hiding during play, and UI state machine extracted to raylib-free `app_controller.*` with tests.
+- Post-v1 UI/input/audio follow-up: line-clear callouts at 25% / `LEVEL UP` at 40% of board height, vertical menu key repeat with transition rebasing, pure `input_mapping.*` with tests, original looping theme + separate persisted `N` music toggle, and shared palette/widget helpers split into `ui_draw.*`.
 
 ## Definition of done (v1)
 - [x] Builds with CMake on supported target(s) claimed (macOS verified now).
@@ -298,6 +303,6 @@ Resolved in post-v1 polish:
 - [x] Core mechanics match spec (7-bag, SRS, ghost, hold, drops, lock delay, scoring/T-spin/combo/B2B/level).
 - [x] Pause/resume/restart-confirm/game-over/Sprint-complete flows work.
 - [x] Retro UI follows `UI_UX.md` essentials; keyboard complete; mouse works for UI actions.
-- [x] SFX + sound toggle + local records/settings persist safely.
+- [x] SFX + music + independent sound/music toggles + local records/settings persist safely.
 - [x] Core logic covered by automated tests and runs without raylib.
 - [x] Asset/dependency licenses documented; no unnecessary framework/over-engineering.

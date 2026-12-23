@@ -115,6 +115,7 @@ std::string serializeSaveData(const SaveData& data) {
     out << "sprint_has_best=" << (data.sprintHasBestTime ? "true" : "false") << "\n";
     out << "sprint_best_time_ms=" << std::max(0, data.sprintBestTimeMs) << "\n";
     out << "sound_enabled=" << (data.soundEnabled ? "true" : "false") << "\n";
+    out << "music_enabled=" << (data.musicEnabled ? "true" : "false") << "\n";
     return out.str();
 }
 
@@ -169,6 +170,13 @@ SaveData parseSaveData(std::istream& input) {
             bool parsed = true;
             if (parseBool(value, &parsed)) {
                 data.soundEnabled = parsed;
+            }
+            continue;
+        }
+        if (key == "music_enabled") {
+            bool parsed = true;
+            if (parseBool(value, &parsed)) {
+                data.musicEnabled = parsed;
             }
             continue;
         }

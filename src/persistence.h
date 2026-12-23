@@ -12,6 +12,7 @@ struct SaveData {
     int sprintBestTimeMs = 0;
     bool sprintHasBestTime = false;
     bool soundEnabled = true;
+    bool musicEnabled = true;
 };
 
 std::filesystem::path defaultSavePath();

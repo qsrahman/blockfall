@@ -48,6 +48,8 @@ target_compile_features(blockfall_core PUBLIC cxx_std_17)
 add_library(blockfall_ui
   src/app_controller.cpp
   src/app_controller.h
+  src/input_mapping.cpp
+  src/input_mapping.h
   src/ui_layout.cpp
   src/ui_layout.h
   src/ui_state.h
@@ -73,6 +75,8 @@ add_executable(blockfall
   src/audio.h
   src/renderer.cpp
   src/renderer.h
+  src/ui_draw.cpp
+  src/ui_draw.h
 )
 
 target_link_libraries(blockfall
@@ -142,6 +146,7 @@ add_executable(blockfall_tests
   tests/game_tests.cpp
   tests/persistence_tests.cpp
   tests/controller_tests.cpp
+  tests/input_tests.cpp
   tests/game_test_access.h
   tests/test_support.h
 )

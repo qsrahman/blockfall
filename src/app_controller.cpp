@@ -110,6 +110,7 @@ void AppController::updateTimers(double frameDelta) {
 
 void AppController::syncSaveFromUi() {
     save_.soundEnabled = ui_.soundEnabled;
+    save_.musicEnabled = ui_.musicEnabled;
     save_.marathonBestScore = ui_.bestMarathonScore;
     save_.sprintBestTimeMs = ui_.bestSprintTimeMs;
     save_.sprintHasBestTime = ui_.hasBestSprintTime;
@@ -202,15 +203,19 @@ FrameOutcome AppController::handleFrame(UiInput uiInput, const InputFrame& gamep
             ui_.soundEnabled = !ui_.soundEnabled;
             syncSaveFromUi();
         }
+        if (uiInput.toggleMusic) {
+            ui_.musicEnabled = !ui_.musicEnabled;
+            syncSaveFromUi();
+        }
         if (uiMainMenuMarathonHit(uiInput.mouseX, uiInput.mouseY)) {
             ui_.mainMenuIndex = 0;
         } else if (uiMainMenuSprintHit(uiInput.mouseX, uiInput.mouseY)) {
             ui_.mainMenuIndex = 1;
         }
-        if (uiInput.up) {
+        if (uiInput.up || uiInput.upRepeat) {
             ui_.mainMenuIndex = (ui_.mainMenuIndex + 2 - 1) % 2;
         }
-        if (uiInput.down) {
+        if (uiInput.down || uiInput.downRepeat) {
             ui_.mainMenuIndex = (ui_.mainMenuIndex + 1) % 2;
         }
         if (uiInput.mouseClicked) {
@@ -243,13 +248,17 @@ FrameOutcome AppController::handleFrame(UiInput uiInput, const InputFrame& gamep
             ui_.soundEnabled = !ui_.soundEnabled;
             syncSaveFromUi();
         }
+        if (uiInput.toggleMusic && !ui_.pauseRestartConfirm) {
+            ui_.musicEnabled = !ui_.musicEnabled;
+            syncSaveFromUi();
+        }
         if (uiInput.restart && !ui_.pauseRestartConfirm) {
             ui_.pauseRestartConfirm = true;
             ui_.pauseRestartConfirmIndex = 0;  // R implies confirm intent; Enter confirms.
         }
         if (!ui_.pauseRestartConfirm) {
-            if (uiInput.up) ui_.pauseIndex = (ui_.pauseIndex + 3) % 4;
-            if (uiInput.down) ui_.pauseIndex = (ui_.pauseIndex + 1) % 4;
+            if (uiInput.up || uiInput.upRepeat) ui_.pauseIndex = (ui_.pauseIndex + 3) % 4;
+            if (uiInput.down || uiInput.downRepeat) ui_.pauseIndex = (ui_.pauseIndex + 1) % 4;
             if (uiInput.mouseClicked) {
                 for (int i = 0; i < 4; ++i) {
                     if (uiPauseItemHit(i, uiInput.mouseX, uiInput.mouseY)) {
@@ -324,13 +333,19 @@ FrameOutcome AppController::handleFrame(UiInput uiInput, const InputFrame& gamep
             ui_.soundEnabled = !ui_.soundEnabled;
             syncSaveFromUi();
         }
+        if (uiInput.toggleMusic) {
+            ui_.musicEnabled = !ui_.musicEnabled;
+            syncSaveFromUi();
+        }
         if (uiInput.restart) {
             restartRun(game_, ui_);
             clearPending(pending_);
             previousState_ = game_.state();
             return FrameOutcome{true};
         }
-        if (uiInput.up || uiInput.down) ui_.resultIndex = 1 - ui_.resultIndex;
+        if (uiInput.up || uiInput.upRepeat || uiInput.down || uiInput.downRepeat) {
+            ui_.resultIndex = 1 - ui_.resultIndex;
+        }
         if (uiInput.mouseClicked) {
             if (uiResultItemHit(0, uiInput.mouseX, uiInput.mouseY)) {
                 ui_.resultIndex = 0;
@@ -374,6 +389,10 @@ FrameOutcome AppController::handleFrame(UiInput uiInput, const InputFrame& gamep
 
     if (uiInput.toggleSound) {
         ui_.soundEnabled = !ui_.soundEnabled;
+        syncSaveFromUi();
+    }
+    if (uiInput.toggleMusic) {
+        ui_.musicEnabled = !ui_.musicEnabled;
         syncSaveFromUi();
     }
     if (uiInput.restart) {

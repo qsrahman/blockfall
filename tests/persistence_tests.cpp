@@ -39,12 +39,14 @@ void test_parse_valid_data() {
         "marathon_best_score=12345\n"
         "sprint_has_best=true\n"
         "sprint_best_time_ms=98765\n"
-        "sound_enabled=false\n");
+        "sound_enabled=false\n"
+        "music_enabled=false\n");
     BF_TEST_EQ(data.version, 1);
     BF_TEST_EQ(data.marathonBestScore, 12345);
     BF_TEST(data.sprintHasBestTime);
     BF_TEST_EQ(data.sprintBestTimeMs, 98765);
     BF_TEST_EQ(data.soundEnabled, false);
+    BF_TEST_EQ(data.musicEnabled, false);
 }
 
 void test_parse_missing_or_malformed_uses_defaults() {
@@ -54,6 +56,7 @@ void test_parse_missing_or_malformed_uses_defaults() {
     BF_TEST_EQ(data.sprintBestTimeMs, 0);
     BF_TEST_EQ(data.sprintHasBestTime, false);
     BF_TEST_EQ(data.soundEnabled, true);
+    BF_TEST_EQ(data.musicEnabled, true);
 }
 
 void test_parse_ignores_unknown_keys_and_comments() {
@@ -74,6 +77,7 @@ void test_serialize_round_trip() {
     in.sprintHasBestTime = true;
     in.sprintBestTimeMs = 6543;
     in.soundEnabled = false;
+    in.musicEnabled = false;
     const std::string text = blockfall::serializeSaveData(in);
     const SaveData out = blockfall::parseSaveData(text);
     BF_TEST_EQ(out.version, 1);
@@ -81,6 +85,7 @@ void test_serialize_round_trip() {
     BF_TEST(out.sprintHasBestTime);
     BF_TEST_EQ(out.sprintBestTimeMs, 6543);
     BF_TEST_EQ(out.soundEnabled, false);
+    BF_TEST_EQ(out.musicEnabled, false);
 }
 
 void test_load_missing_returns_defaults() {
@@ -93,6 +98,7 @@ void test_load_missing_returns_defaults() {
     BF_TEST_EQ(data.sprintBestTimeMs, 0);
     BF_TEST_EQ(data.sprintHasBestTime, false);
     BF_TEST_EQ(data.soundEnabled, true);
+    BF_TEST_EQ(data.musicEnabled, true);
 }
 
 void test_save_then_load_round_trip() {
@@ -107,6 +113,7 @@ void test_save_then_load_round_trip() {
     in.sprintHasBestTime = true;
     in.sprintBestTimeMs = 123456;
     in.soundEnabled = false;
+    in.musicEnabled = false;
     BF_TEST(blockfall::saveSaveData(path, in));
     BF_TEST(std::filesystem::exists(path, ec));
 
@@ -115,6 +122,7 @@ void test_save_then_load_round_trip() {
     BF_TEST(out.sprintHasBestTime);
     BF_TEST_EQ(out.sprintBestTimeMs, 123456);
     BF_TEST_EQ(out.soundEnabled, false);
+    BF_TEST_EQ(out.musicEnabled, false);
 
     std::filesystem::remove_all(dir, ec);
 }
@@ -134,6 +142,7 @@ void test_malformed_file_loads_as_defaults_safely() {
     const SaveData data = blockfall::loadSaveData(path);
     BF_TEST_EQ(data.marathonBestScore, 0);
     BF_TEST_EQ(data.soundEnabled, true);
+    BF_TEST_EQ(data.musicEnabled, true);
     BF_TEST_EQ(data.sprintHasBestTime, false);
 
     std::filesystem::remove_all(dir, ec);

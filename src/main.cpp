@@ -7,41 +7,12 @@
 #include "audio.h"
 #include "game.h"
 #include "input.h"
+#include "input_mapping.h"
 #include "persistence.h"
 #include "renderer.h"
 #include "ui_layout.h"
 
 namespace {
-
-blockfall::UiInput pollUiInput() {
-    blockfall::UiInput ui{};
-    ui.up = IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W);
-    ui.down = IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S);
-    ui.left = IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_A);
-    ui.right = IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_D);
-    const bool altDown = IsKeyDown(KEY_LEFT_ALT) || IsKeyDown(KEY_RIGHT_ALT);
-    ui.confirm = (IsKeyPressed(KEY_ENTER) && !altDown) || IsKeyPressed(KEY_SPACE);
-    ui.fullscreen = IsKeyPressed(KEY_F11) || (altDown && IsKeyPressed(KEY_ENTER));
-    ui.back = IsKeyPressed(KEY_ESCAPE);
-    ui.quit = IsKeyPressed(KEY_Q);
-    ui.toggleSound = IsKeyPressed(KEY_M);
-    ui.restart = IsKeyPressed(KEY_R);
-    ui.mouseClicked = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
-    ui.windowFocused = IsWindowFocused();
-    const Vector2 mouse = GetMousePosition();
-    // Map window mouse to virtual 960x720 coordinates.
-    const int screenWidth = GetScreenWidth();
-    const int screenHeight = GetScreenHeight();
-    const float scale = std::min(static_cast<float>(screenWidth) / 960.0f,
-                                 static_cast<float>(screenHeight) / 720.0f);
-    const float viewportWidth = 960.0f * scale;
-    const float viewportHeight = 720.0f * scale;
-    const float offsetX = (static_cast<float>(screenWidth) - viewportWidth) * 0.5f;
-    const float offsetY = (static_cast<float>(screenHeight) - viewportHeight) * 0.5f;
-    ui.mouseX = static_cast<int>((mouse.x - offsetX) / scale);
-    ui.mouseY = static_cast<int>((mouse.y - offsetY) / scale);
-    return ui;
-}
 
 void updateMouseCursor(const blockfall::Game& game, const blockfall::UiViewState& ui, int mouseX,
                        int mouseY) {
@@ -188,13 +159,15 @@ int main() {
     const std::filesystem::path savePath = blockfall::defaultSavePath();
     blockfall::SaveData save = blockfall::loadSaveData(savePath);
     ui.soundEnabled = save.soundEnabled;
+    ui.musicEnabled = save.musicEnabled;
     ui.bestMarathonScore = save.marathonBestScore;
     ui.bestSprintTimeMs = save.sprintBestTimeMs;
     ui.hasBestSprintTime = save.sprintHasBestTime;
 
     blockfall::AudioManager audio;
-    audio.load();
     audio.setEnabled(ui.soundEnabled);
+    audio.setMusicEnabled(ui.musicEnabled);
+    audio.load();
 
     blockfall::AppController controller(game, ui, save);
 
@@ -206,6 +179,9 @@ int main() {
     auto syncPresentation = [&](bool focused) {
         if (audio.enabled() != ui.soundEnabled) {
             audio.setEnabled(ui.soundEnabled);
+        }
+        if (audio.musicEnabled() != ui.musicEnabled) {
+            audio.setMusicEnabled(ui.musicEnabled);
         }
         if (controller.saveDirty()) {
             blockfall::saveSaveData(savePath, save);
@@ -221,9 +197,12 @@ int main() {
         previous = now;
 
         controller.updateTimers(frameDelta);
+        audio.update();
 
-        const blockfall::InputFrame frameInput = input.poll();
-        blockfall::UiInput uiInput = pollUiInput();
+        const blockfall::RawInput rawInput = blockfall::pollRawInput();
+        const blockfall::MappedInput mappedInput = input.poll(rawInput, frameDelta);
+        const blockfall::InputFrame frameInput = mappedInput.gameplay;
+        blockfall::UiInput uiInput = mappedInput.ui;
         ui.pointerX = uiInput.mouseX;
         ui.pointerY = uiInput.mouseY;
         ui.pointerDown = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
@@ -232,9 +211,13 @@ int main() {
             ToggleFullscreen();
         }
         const bool focused = uiInput.windowFocused;
+        const blockfall::GameState stateBeforeFrame = game.state();
         const blockfall::FrameOutcome outcome = controller.handleFrame(uiInput, frameInput);
         syncPresentation(focused);
         if (outcome.uiHandled) {
+            if (game.state() != stateBeforeFrame) {
+                input.rebaseUiNavigation(rawInput);
+            }
             blockfall::drawFrame(game, ui);
             continue;
         }
@@ -250,6 +233,9 @@ int main() {
             }
         }
 
+        if (game.state() != stateBeforeFrame) {
+            input.rebaseUiNavigation(rawInput);
+        }
         syncPresentation(focused);
         blockfall::drawFrame(game, ui);
     }

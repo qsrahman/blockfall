@@ -12,10 +12,13 @@ struct UiInput {
     bool down = false;
     bool left = false;
     bool right = false;
+    bool upRepeat = false;    // held Up/W repeat for vertical menu lists
+    bool downRepeat = false;  // held Down/S repeat for vertical menu lists
     bool confirm = false;
     bool back = false;
     bool quit = false;
     bool toggleSound = false;
+    bool toggleMusic = false;
     bool restart = false;
     bool fullscreen = false;
     bool mouseClicked = false;

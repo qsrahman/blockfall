@@ -7,8 +7,13 @@ public:
     void load();
     void unload();
 
+    void update();
+
     void setEnabled(bool enabled);
     bool enabled() const { return enabled_; }
+
+    void setMusicEnabled(bool enabled);
+    bool musicEnabled() const { return musicEnabled_; }
 
     void playMove();
     void playSoftDrop();
@@ -24,9 +29,8 @@ public:
     void playSprintComplete();
 
 private:
-    struct SoundSlot;
-
     bool enabled_ = true;
+    bool musicEnabled_ = true;
     bool ready_ = false;
     double lastSoftDropPlayedAt_ = -1.0;
 };
