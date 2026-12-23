@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(Blockfall LANGUAGES C CXX VERSION 1.0.0)
+project(Blockfall LANGUAGES C CXX VERSION 1.0.1)
 
 if(APPLE)
   if(NOT CMAKE_OSX_DEPLOYMENT_TARGET)
