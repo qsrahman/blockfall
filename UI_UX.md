@@ -300,7 +300,6 @@ Pause should overlay the current gameplay screen instead of replacing it. Dim th
                  │         SOUND: ON            │
                  │         MUSIC: ON            │
                  │         MAIN MENU            │
-                 │   M SOUND: ON   N MUSIC: ON  │
                  │     ENTER SELECT  ESC BACK   │
                  └──────────────────────────────┘
 ```

@@ -410,13 +410,8 @@ void drawPauseOverlay(const UiViewState& ui) {
         std::snprintf(musicLabel, sizeof(musicLabel), "MUSIC: %s", onOff(ui.save.musicEnabled));
         drawButton(kPauseMusicRect, musicLabel, ui.pauseIndex == 3, ui);
         drawButton(kPauseMenuRect, "MAIN MENU", ui.pauseIndex == 4, ui);
-        char status[64] = {};
-        formatAudioStatus(status, sizeof(status), ui);
-        drawTextCenteredFit(status,
-                            Rectangle{kPausePanelRect.x, 508, kPausePanelRect.width, 18}, 8, 6,
-                            audioStatusColor(ui));
         drawTextCenteredFit("UP/DOWN SELECT  ENTER OK  ESC RESUME",
-                            Rectangle{kPausePanelRect.x, 528, kPausePanelRect.width, 18}, 9, 7,
+                            Rectangle{kPausePanelRect.x, 512, kPausePanelRect.width, 18}, 9, 7,
                             kMutedText);
     } else {
         drawTextCenteredFit("RESTART RUN?",
