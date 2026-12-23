@@ -45,7 +45,6 @@ bool canPlace(const Board& board, PieceType type, Rotation rotation, int x, int 
 bool canPlace(const Board& board, const Piece& piece);
 
 Piece spawnPiece(PieceType type);
-bool canSpawn(const Board& board, PieceType type);
 
 Rotation rotateCw(Rotation rotation);
 Rotation rotateCcw(Rotation rotation);
@@ -59,8 +58,6 @@ struct RotationResult {
 // The caller must supply a currently placeable piece.
 RotationResult tryRotateCwDetailed(const Board& board, Piece& piece);
 RotationResult tryRotateCcwDetailed(const Board& board, Piece& piece);
-bool tryRotateCw(const Board& board, Piece& piece);
-bool tryRotateCcw(const Board& board, Piece& piece);
 
 // Number of upcoming pieces exposed by the next-queue preview.
 inline constexpr int kPreviewCount = 5;

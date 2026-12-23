@@ -68,11 +68,11 @@ void test_no_kick_when_unobstructed() {
         for (Rotation rotation : kAllRotations) {
             const Board board;
             Piece cw{type, rotation, Position{3, 3}};
-            BF_TEST(blockfall::tryRotateCw(board, cw));
+            BF_TEST(blockfall::tryRotateCwDetailed(board, cw).success);
             expectPiece(cw, blockfall::rotateCw(rotation), 3, 3);
 
             Piece ccw{type, rotation, Position{3, 3}};
-            BF_TEST(blockfall::tryRotateCcw(board, ccw));
+            BF_TEST(blockfall::tryRotateCcwDetailed(board, ccw).success);
             expectPiece(ccw, blockfall::rotateCcw(rotation), 3, 3);
         }
     }
@@ -84,7 +84,7 @@ void test_jlstz_cw_right_wall_kick() {
     Piece piece{PieceType::T, Rotation::Left, Position{8, 3}};
     BF_TEST(blockfall::canPlace(board, piece));
 
-    BF_TEST(blockfall::tryRotateCw(board, piece));
+    BF_TEST(blockfall::tryRotateCwDetailed(board, piece).success);
     expectPiece(piece, Rotation::Spawn, 7, 3);
 }
 
@@ -93,7 +93,7 @@ void test_jlstz_ccw_right_wall_kick() {
     Piece piece{PieceType::T, Rotation::Left, Position{8, 3}};
     BF_TEST(blockfall::canPlace(board, piece));
 
-    BF_TEST(blockfall::tryRotateCcw(board, piece));
+    BF_TEST(blockfall::tryRotateCcwDetailed(board, piece).success);
     expectPiece(piece, Rotation::Reverse, 7, 3);
 }
 
@@ -103,7 +103,7 @@ void test_i_ccw_right_wall_kick() {
     Piece piece{PieceType::I, Rotation::Left, Position{7, 3}};
     BF_TEST(blockfall::canPlace(board, piece));
 
-    BF_TEST(blockfall::tryRotateCcw(board, piece));
+    BF_TEST(blockfall::tryRotateCcwDetailed(board, piece).success);
     expectPiece(piece, Rotation::Reverse, 5, 3);
 }
 
@@ -113,7 +113,7 @@ void test_i_left_wall_kick_uses_dx_two() {
     Piece piece{PieceType::I, Rotation::Right, Position{-1, 3}};
     BF_TEST(blockfall::canPlace(board, piece));
 
-    BF_TEST(blockfall::tryRotateCcw(board, piece));
+    BF_TEST(blockfall::tryRotateCcwDetailed(board, piece).success);
     expectPiece(piece, Rotation::Spawn, 1, 3);
 }
 
@@ -128,7 +128,7 @@ void test_i_kick_dx_two_after_earlier_tests_blocked() {
     board.set(3, 10, 1);
     board.set(6, 13, 1);
 
-    BF_TEST(blockfall::tryRotateCw(board, piece));
+    BF_TEST(blockfall::tryRotateCwDetailed(board, piece).success);
     expectPiece(piece, Rotation::Reverse, 5, 10);
 }
 
@@ -139,7 +139,7 @@ void test_floor_kick_converts_y_sign() {
     BF_TEST(blockfall::canPlace(board, piece));
 
     // Kick (-1, +1 up) must move the piece one row up on the board.
-    BF_TEST(blockfall::tryRotateCw(board, piece));
+    BF_TEST(blockfall::tryRotateCwDetailed(board, piece).success);
     expectPiece(piece, Rotation::Right, 2, 19);
 }
 
@@ -156,7 +156,7 @@ void test_blocked_rotation_leaves_piece_unchanged() {
     board.set(4, 13, 1);
     board.set(3, 13, 1);
 
-    BF_TEST(!blockfall::tryRotateCw(board, piece));
+    BF_TEST(!blockfall::tryRotateCwDetailed(board, piece).success);
     expectPiece(piece, Rotation::Spawn, 3, 10);
 }
 
@@ -176,11 +176,11 @@ void test_o_rotation_is_invariant() {
     board.set(4, 11, 0);
     board.set(5, 11, 0);
 
-    BF_TEST(blockfall::tryRotateCw(board, piece));
+    BF_TEST(blockfall::tryRotateCwDetailed(board, piece).success);
     expectPiece(piece, Rotation::Right, 3, 10);
     BF_TEST(blockfall::canPlace(board, piece));
 
-    BF_TEST(blockfall::tryRotateCcw(board, piece));
+    BF_TEST(blockfall::tryRotateCcwDetailed(board, piece).success);
     expectPiece(piece, Rotation::Spawn, 3, 10);
 }
 
@@ -209,8 +209,8 @@ void test_all_kick_candidates() {
                         board.set(cell.x, cell.y, 0);
                     }
 
-                    const bool rotated = clockwise ? blockfall::tryRotateCw(board, piece)
-                                                   : blockfall::tryRotateCcw(board, piece);
+                    const bool rotated = clockwise ? blockfall::tryRotateCwDetailed(board, piece).success
+                                                   : blockfall::tryRotateCcwDetailed(board, piece).success;
                     BF_TEST(rotated);
                     expectPiece(piece, to, target.x, target.y);
                 }

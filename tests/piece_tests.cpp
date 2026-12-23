@@ -138,7 +138,7 @@ void test_spawn_position_and_can_spawn() {
         BF_TEST(piece.rotation == Rotation::Spawn);
         BF_TEST_EQ(piece.origin.x, 3);
         BF_TEST_EQ(piece.origin.y, 0);
-        BF_TEST(blockfall::canSpawn(board, type));
+        BF_TEST(blockfall::canPlace(board, blockfall::spawnPiece(type)));
         BF_TEST(blockfall::canPlace(board, piece));
     }
 

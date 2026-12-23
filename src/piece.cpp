@@ -257,16 +257,6 @@ Piece spawnPiece(PieceType type) {
 }
 
 /**
- * Checks if a new piece of the specified type can be spawned on the board.
- * @param board The game board.
- * @param type The piece type.
- * @return True if the piece can be spawned, false otherwise.
- */
-bool canSpawn(const Board& board, PieceType type) {
-    return canPlace(board, spawnPiece(type));
-}
-
-/**
  * Rotates a rotation clockwise.
  * @param rotation The current rotation.
  * @return The clockwise rotation.
@@ -290,14 +280,6 @@ RotationResult tryRotateCwDetailed(const Board& board, Piece& piece) {
 
 RotationResult tryRotateCcwDetailed(const Board& board, Piece& piece) {
     return rotateWithKicks(board, piece, rotateCcw(piece.rotation), false);
-}
-
-bool tryRotateCw(const Board& board, Piece& piece) {
-    return tryRotateCwDetailed(board, piece).success;
-}
-
-bool tryRotateCcw(const Board& board, Piece& piece) {
-    return tryRotateCcwDetailed(board, piece).success;
 }
 
 /**
