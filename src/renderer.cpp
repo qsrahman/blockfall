@@ -177,8 +177,9 @@ void drawControlsPanel() {
     };
     int hintY = 308;
     for (const ControlHint& hint : kHints) {
-        drawTextFit(hint.label, 128, hintY, 9, 6, 72, kMutedText);
-        drawTextRightFit(hint.keys, 260, hintY, 9, 6, 56, kAccent);
+        // One size for every row: labels and keys together fit the 132px panel at 8px.
+        drawTextFit(hint.label, 128, hintY, 8, 8, 84, kMutedText);
+        drawTextRightFit(hint.keys, 260, hintY, 8, 8, 48, kAccent);
         hintY += 26;
     }
 }
@@ -410,7 +411,7 @@ void drawPauseOverlay(const UiViewState& ui) {
         drawTextCenteredFit(status,
                             Rectangle{kPausePanelRect.x, 482, kPausePanelRect.width, 18}, 8, 6,
                             audioStatusColor(ui));
-        drawTextCenteredFit("UP/DOWN SELECT   ENTER ACTIVATE   ESC RESUME",
+        drawTextCenteredFit("UP/DOWN SELECT  ENTER OK  ESC RESUME",
                             Rectangle{kPausePanelRect.x, 506, kPausePanelRect.width, 18}, 9, 7,
                             kMutedText);
     } else {
@@ -424,7 +425,7 @@ void drawPauseOverlay(const UiViewState& ui) {
                             9, 7, kMutedText);
         drawCompactButton(kPauseConfirmYesRect, "YES", ui.pauseRestartConfirmIndex == 0, ui, kDanger);
         drawCompactButton(kPauseConfirmNoRect, "NO", ui.pauseRestartConfirmIndex == 1, ui, kAccent);
-        drawTextCenteredFit("LEFT/RIGHT SELECT   ENTER CONFIRM   ESC CANCEL",
+        drawTextCenteredFit("LEFT/RIGHT CHOOSE  ENTER OK  ESC BACK",
                             Rectangle{kPausePanelRect.x, 502, kPausePanelRect.width, 20}, 9, 7,
                             kMutedText);
     }
@@ -496,7 +497,7 @@ void drawResultOverlay(const Game& game, const UiViewState& ui) {
 
     drawCompactButton(kResultRetryRect, "RETRY", ui.resultIndex == 0, ui, kAccent);
     drawCompactButton(kResultMenuRect, "MAIN MENU", ui.resultIndex == 1, ui, kAccent);
-    drawTextCenteredFit("UP/DOWN SELECT   ENTER ACTIVATE   ESC MENU",
+    drawTextCenteredFit("UP/DOWN SELECT  ENTER OK  ESC MENU",
                         Rectangle{kResultPanelRect.x, kResultPanelRect.y + 362,
                                   kResultPanelRect.width, 20},
                         9, 7, kMutedText);

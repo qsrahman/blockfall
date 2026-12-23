@@ -210,7 +210,14 @@ void test_controller_result_records_and_retry() {
     BF_TEST(controller.saveDirty());
     controller.clearSaveDirty();
 
+    // Confirm is swallowed briefly so a mashed hard-drop key can't skip the result screen.
     UiInput input = noInput();
+    input.confirm = true;
+    controller.handleFrame(input, noGameplay());
+    BF_TEST_EQ(game.state(), GameState::GameOver);
+    controller.updateTimers(1.0);
+
+    input = noInput();
     input.confirm = true;  // resultIndex 0 = RETRY
     outcome = controller.handleFrame(input, noGameplay());
     BF_TEST(outcome.uiHandled);
@@ -228,6 +235,7 @@ void test_controller_result_records_and_retry() {
     BF_TEST_EQ(ui.save.marathonBestScore, 4321);           // lower score keeps record
     BF_TEST(!ui.newRecord);
 
+    controller.updateTimers(1.0);
     input = noInput();
     input.down = true;
     controller.handleFrame(input, noGameplay());

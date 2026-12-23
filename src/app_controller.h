@@ -98,6 +98,7 @@ private:
     GameState previousState_;
     bool quitRequested_ = false;
     bool saveDirty_ = false;
+    double resultInputLockSeconds_ = 0.0;  // swallows confirm right after a run ends
     int lastMouseX_ = -1;
     int lastMouseY_ = -1;
 };

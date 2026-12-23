@@ -38,6 +38,9 @@ void clearPressedEdges(InputFrame& input) {
     input.holdPressed = false;
 }
 
+// Time the result screen ignores confirm input after a run ends.
+constexpr double kResultInputLockSeconds = 0.5;
+
 void resetTransientUi(UiViewState& ui) {
     ui.newRecord = false;
     ui.statusLine.clear();
@@ -101,6 +104,7 @@ void AppController::restartRun() {
 }
 
 void AppController::updateTimers(double frameDelta) {
+    resultInputLockSeconds_ = std::max(0.0, resultInputLockSeconds_ - frameDelta);
     if (ui_.statusSecondsLeft > 0.0) {
         ui_.statusSecondsLeft = std::max(0.0, ui_.statusSecondsLeft - frameDelta);
     }
@@ -206,6 +210,7 @@ void AppController::onStateEntered(GameState state) {
     }
     if (state == GameState::GameOver || state == GameState::Completed) {
         ui_.resultIndex = 0;
+        resultInputLockSeconds_ = kResultInputLockSeconds;
         applyResultRecords();
         markSaveDirty();
     }
@@ -365,6 +370,12 @@ void AppController::handlePaused(UiInput uiInput) {
 
 void AppController::handleResult(UiInput uiInput) {
     handleAudioToggles(uiInput);
+    if (resultInputLockSeconds_ > 0.0) {
+        // Keys still held or mashed when the run ended (Space = hard drop = confirm) must not
+        // skip the result screen.
+        uiInput.confirm = false;
+        uiInput.mouseClicked = false;
+    }
     if (uiInput.restart) {
         restartRun();
         commitTransition();
