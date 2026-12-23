@@ -143,11 +143,14 @@ add_executable(blockfall_tests
   tests/piece_tests.cpp
   tests/srs_tests.cpp
   tests/queue_tests.cpp
-  tests/game_tests.cpp
+  tests/game_lifecycle_tests.cpp
+  tests/game_movement_tests.cpp
+  tests/game_scoring_tests.cpp
   tests/persistence_tests.cpp
   tests/controller_tests.cpp
   tests/input_tests.cpp
   tests/game_test_access.h
+  tests/game_test_helpers.h
   tests/test_support.h
 )
 
