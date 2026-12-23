@@ -1,8 +1,10 @@
 #pragma once
 
+#include <cstdint>
+#include <functional>
+
 #include "game.h"
 #include "game_types.h"
-#include "persistence.h"
 #include "ui_state.h"
 
 namespace blockfall {
@@ -16,6 +18,7 @@ struct UiInput {
     bool downRepeat = false;  // held Down/S repeat for vertical menu lists
     bool confirm = false;
     bool back = false;
+    bool pause = false;  // P or Escape press (Escape also sets back)
     bool quit = false;
     bool toggleSound = false;
     bool toggleMusic = false;
@@ -53,7 +56,10 @@ struct FrameOutcome {
 // no raylib dependency, so the transitions can be unit-tested headlessly.
 class AppController {
 public:
-    AppController(Game& game, UiViewState& ui, SaveData& save);
+    // Supplies the piece-queue seed for each new run; defaults to std::random_device.
+    using SeedSource = std::function<std::uint32_t()>;
+
+    explicit AppController(Game& game, UiViewState& ui, SeedSource seedSource = {});
 
     void updateTimers(double frameDelta);
 
@@ -70,17 +76,30 @@ public:
     void clearSaveDirty() { saveDirty_ = false; }
 
 private:
-    void syncSaveFromUi();
+    void handleMainMenu(UiInput uiInput);
+    void handlePaused(UiInput uiInput);
+    void handleResult(UiInput uiInput);
+    FrameOutcome handlePlaying(const UiInput& uiInput, const InputFrame& gameplayInput);
+    void handleAudioToggles(const UiInput& uiInput);
+    void onStateEntered(GameState state);
+    void pauseGame(bool restartConfirm);
+    // Drops stale input and records the current state as already handled.
+    void commitTransition();
+    void markSaveDirty();
+    void beginNewRun(GameMode mode);
+    void restartRun();
     void applyResultRecords();
     void applyTickFeedback(const GameTickEvents& events);
 
     Game& game_;
     UiViewState& ui_;
-    SaveData& save_;
+    SeedSource seedSource_;
     InputFrame pending_{};
     GameState previousState_;
     bool quitRequested_ = false;
     bool saveDirty_ = false;
+    int lastMouseX_ = -1;
+    int lastMouseY_ = -1;
 };
 
 }  // namespace blockfall

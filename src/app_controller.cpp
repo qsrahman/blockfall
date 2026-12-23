@@ -1,6 +1,7 @@
 #include "app_controller.h"
 
 #include <algorithm>
+#include <random>
 #include <string>
 #include <utility>
 
@@ -16,7 +17,6 @@ void mergePressed(InputFrame& pending, const InputFrame& frame) {
     pending.rotateCcwPressed |= frame.rotateCcwPressed;
     pending.hardDropPressed |= frame.hardDropPressed;
     pending.holdPressed |= frame.holdPressed;
-    pending.pausePressed |= frame.pausePressed;
 }
 
 void copyHeld(InputFrame& pending, const InputFrame& frame) {
@@ -36,7 +36,6 @@ void clearPressedEdges(InputFrame& input) {
     input.rotateCcwPressed = false;
     input.hardDropPressed = false;
     input.holdPressed = false;
-    input.pausePressed = false;
 }
 
 void resetTransientUi(UiViewState& ui) {
@@ -48,21 +47,8 @@ void resetTransientUi(UiViewState& ui) {
     ui.flashAlpha = 0.0;
 }
 
-void beginNewRun(Game& game, UiViewState& ui, GameMode mode) {
-    resetTransientUi(ui);
-    game.setRandomSeed();
-    game.start(mode);
-}
-
-void restartRun(Game& game, UiViewState& ui) {
-    resetTransientUi(ui);
-    game.setRandomSeed();
-    game.restart();
-}
-
 void returnToMenu(Game& game, UiViewState& ui) {
     game.returnToMainMenu();
-    game.setRandomSeed();
     resetTransientUi(ui);
 }
 
@@ -92,8 +78,27 @@ TickCues tickCuesFor(const GameTickEvents& events) {
     return cues;
 }
 
-AppController::AppController(Game& game, UiViewState& ui, SaveData& save)
-    : game_(game), ui_(ui), save_(save), previousState_(game.state()) {}
+std::uint32_t randomSeed() {
+    std::random_device rd;
+    const std::uint32_t seed = static_cast<std::uint32_t>(rd());
+    return seed == 0u ? 1u : seed;
+}
+
+AppController::AppController(Game& game, UiViewState& ui, SeedSource seedSource)
+    : game_(game),
+      ui_(ui),
+      seedSource_(seedSource ? std::move(seedSource) : SeedSource(randomSeed)),
+      previousState_(game.state()) {}
+
+void AppController::beginNewRun(GameMode mode) {
+    resetTransientUi(ui_);
+    game_.start(mode, seedSource_());
+}
+
+void AppController::restartRun() {
+    resetTransientUi(ui_);
+    game_.restart(seedSource_());
+}
 
 void AppController::updateTimers(double frameDelta) {
     if (ui_.statusSecondsLeft > 0.0) {
@@ -108,29 +113,24 @@ void AppController::updateTimers(double frameDelta) {
     }
 }
 
-void AppController::syncSaveFromUi() {
-    save_.soundEnabled = ui_.soundEnabled;
-    save_.musicEnabled = ui_.musicEnabled;
-    save_.marathonBestScore = ui_.bestMarathonScore;
-    save_.sprintBestTimeMs = ui_.bestSprintTimeMs;
-    save_.sprintHasBestTime = ui_.hasBestSprintTime;
+void AppController::markSaveDirty() {
     saveDirty_ = true;
 }
 
 void AppController::applyResultRecords() {
     ui_.newRecord = false;
     if (game_.state() == GameState::GameOver && game_.mode() == GameMode::Marathon) {
-        if (game_.stats().score > ui_.bestMarathonScore) {
-            ui_.bestMarathonScore = game_.stats().score;
+        if (game_.stats().score > ui_.save.marathonBestScore) {
+            ui_.save.marathonBestScore = game_.stats().score;
             ui_.newRecord = true;
         }
         return;
     }
     if (game_.state() == GameState::Completed && game_.mode() == GameMode::Sprint) {
         const int timeMs = static_cast<int>(game_.elapsedSeconds() * 1000.0);
-        if (!ui_.hasBestSprintTime || timeMs < ui_.bestSprintTimeMs) {
-            ui_.bestSprintTimeMs = timeMs;
-            ui_.hasBestSprintTime = true;
+        if (!ui_.save.sprintHasBestTime || timeMs < ui_.save.sprintBestTimeMs) {
+            ui_.save.sprintBestTimeMs = timeMs;
+            ui_.save.sprintHasBestTime = true;
             ui_.newRecord = true;
         }
     }
@@ -180,242 +180,236 @@ void AppController::applyTickFeedback(const GameTickEvents& ev) {
     }
 }
 
+void AppController::commitTransition() {
+    clearPending(pending_);
+    previousState_ = game_.state();
+}
+
+void AppController::handleAudioToggles(const UiInput& uiInput) {
+    if (uiInput.toggleSound) {
+        ui_.save.soundEnabled = !ui_.save.soundEnabled;
+        markSaveDirty();
+    }
+    if (uiInput.toggleMusic) {
+        ui_.save.musicEnabled = !ui_.save.musicEnabled;
+        markSaveDirty();
+    }
+}
+
+void AppController::onStateEntered(GameState state) {
+    // Fresh transition: avoid accidental activation from held keys.
+    clearPending(pending_);
+    if (state == GameState::Paused) {
+        ui_.pauseIndex = 0;
+        ui_.pauseRestartConfirm = false;
+        ui_.pauseRestartConfirmIndex = 1;
+    }
+    if (state == GameState::GameOver || state == GameState::Completed) {
+        ui_.resultIndex = 0;
+        applyResultRecords();
+        markSaveDirty();
+    }
+    previousState_ = state;
+}
+
+void AppController::pauseGame(bool restartConfirm) {
+    game_.pause();
+    ui_.pauseIndex = restartConfirm ? 1 : 0;
+    ui_.pauseRestartConfirm = restartConfirm;
+    if (restartConfirm) {
+        ui_.pauseRestartConfirmIndex = 0;
+    }
+    commitTransition();
+}
+
 FrameOutcome AppController::handleFrame(UiInput uiInput, const InputFrame& gameplayInput) {
     const GameState stateBefore = game_.state();
     if (stateBefore != previousState_) {
-        // Fresh transition: avoid accidental activation from held keys.
-        clearPending(pending_);
-        if (stateBefore == GameState::Paused) {
-            ui_.pauseIndex = 0;
-            ui_.pauseRestartConfirm = false;
-            ui_.pauseRestartConfirmIndex = 1;
-        }
-        if (stateBefore == GameState::GameOver || stateBefore == GameState::Completed) {
-            ui_.resultIndex = 0;
-            applyResultRecords();
-            syncSaveFromUi();
-        }
-        previousState_ = stateBefore;
+        onStateEntered(stateBefore);
     }
 
-    if (stateBefore == GameState::MainMenu) {
-        if (uiInput.toggleSound) {
-            ui_.soundEnabled = !ui_.soundEnabled;
-            syncSaveFromUi();
-        }
-        if (uiInput.toggleMusic) {
-            ui_.musicEnabled = !ui_.musicEnabled;
-            syncSaveFromUi();
-        }
+    switch (stateBefore) {
+        case GameState::MainMenu:
+            handleMainMenu(uiInput);
+            return FrameOutcome{true};
+        case GameState::Paused:
+            handlePaused(uiInput);
+            return FrameOutcome{true};
+        case GameState::GameOver:
+        case GameState::Completed:
+            handleResult(uiInput);
+            return FrameOutcome{true};
+        case GameState::Playing:
+            return handlePlaying(uiInput, gameplayInput);
+    }
+    return FrameOutcome{true};
+}
+
+void AppController::handleMainMenu(UiInput uiInput) {
+    handleAudioToggles(uiInput);
+
+    // Hover selects only when the pointer moves, so a parked cursor can't override the keyboard.
+    const bool pointerMoved = uiInput.mouseX != lastMouseX_ || uiInput.mouseY != lastMouseY_;
+    lastMouseX_ = uiInput.mouseX;
+    lastMouseY_ = uiInput.mouseY;
+    if (pointerMoved) {
         if (uiMainMenuMarathonHit(uiInput.mouseX, uiInput.mouseY)) {
             ui_.mainMenuIndex = 0;
         } else if (uiMainMenuSprintHit(uiInput.mouseX, uiInput.mouseY)) {
             ui_.mainMenuIndex = 1;
         }
-        if (uiInput.up || uiInput.upRepeat) {
-            ui_.mainMenuIndex = (ui_.mainMenuIndex + 2 - 1) % 2;
-        }
-        if (uiInput.down || uiInput.downRepeat) {
-            ui_.mainMenuIndex = (ui_.mainMenuIndex + 1) % 2;
-        }
-        if (uiInput.mouseClicked) {
-            if (uiMainMenuMarathonHit(uiInput.mouseX, uiInput.mouseY)) {
-                ui_.mainMenuIndex = 0;
-                beginNewRun(game_, ui_, GameMode::Marathon);
-                clearPending(pending_);
-                previousState_ = game_.state();
-            } else if (uiMainMenuSprintHit(uiInput.mouseX, uiInput.mouseY)) {
-                ui_.mainMenuIndex = 1;
-                beginNewRun(game_, ui_, GameMode::Sprint);
-                clearPending(pending_);
-                previousState_ = game_.state();
-            }
-        } else if (uiInput.confirm) {
-            const GameMode mode =
-                (ui_.mainMenuIndex == 0) ? GameMode::Marathon : GameMode::Sprint;
-            beginNewRun(game_, ui_, mode);
-            clearPending(pending_);
-            previousState_ = game_.state();
-        } else if (uiInput.quit || uiInput.back) {
-            // Escape or Q on main menu quits.
-            quitRequested_ = true;
-        }
-        return FrameOutcome{true};
+    }
+    if (uiInput.up || uiInput.upRepeat) {
+        ui_.mainMenuIndex = (ui_.mainMenuIndex + 2 - 1) % 2;
+    }
+    if (uiInput.down || uiInput.downRepeat) {
+        ui_.mainMenuIndex = (ui_.mainMenuIndex + 1) % 2;
     }
 
-    if (stateBefore == GameState::Paused) {
-        if (uiInput.toggleSound && !ui_.pauseRestartConfirm) {
-            ui_.soundEnabled = !ui_.soundEnabled;
-            syncSaveFromUi();
+    if (uiInput.mouseClicked) {
+        if (uiMainMenuMarathonHit(uiInput.mouseX, uiInput.mouseY)) {
+            ui_.mainMenuIndex = 0;
+        } else if (uiMainMenuSprintHit(uiInput.mouseX, uiInput.mouseY)) {
+            ui_.mainMenuIndex = 1;
+        } else {
+            return;
         }
-        if (uiInput.toggleMusic && !ui_.pauseRestartConfirm) {
-            ui_.musicEnabled = !ui_.musicEnabled;
-            syncSaveFromUi();
-        }
-        if (uiInput.restart && !ui_.pauseRestartConfirm) {
+        uiInput.confirm = true;
+    }
+
+    if (uiInput.confirm) {
+        beginNewRun(ui_.mainMenuIndex == 0 ? GameMode::Marathon : GameMode::Sprint);
+        commitTransition();
+    } else if (uiInput.quit || uiInput.back) {
+        // Escape or Q on main menu quits.
+        quitRequested_ = true;
+    }
+}
+
+void AppController::handlePaused(UiInput uiInput) {
+    if (!ui_.pauseRestartConfirm) {
+        handleAudioToggles(uiInput);
+        if (uiInput.restart) {
             ui_.pauseRestartConfirm = true;
             ui_.pauseRestartConfirmIndex = 0;  // R implies confirm intent; Enter confirms.
         }
-        if (!ui_.pauseRestartConfirm) {
-            if (uiInput.up || uiInput.upRepeat) ui_.pauseIndex = (ui_.pauseIndex + 3) % 4;
-            if (uiInput.down || uiInput.downRepeat) ui_.pauseIndex = (ui_.pauseIndex + 1) % 4;
-            if (uiInput.mouseClicked) {
-                for (int i = 0; i < 4; ++i) {
-                    if (uiPauseItemHit(i, uiInput.mouseX, uiInput.mouseY)) {
-                        ui_.pauseIndex = i;
-                        uiInput.confirm = true;  // reuse confirm path
-                        break;
-                    }
-                }
-            }
-            if (uiInput.confirm) {
-                switch (ui_.pauseIndex) {
-                    case 0:  // Resume
-                        game_.resume();
-                        clearPending(pending_);
-                        previousState_ = game_.state();
-                        break;
-                    case 1:  // Restart (confirm)
-                        ui_.pauseRestartConfirm = true;
-                        ui_.pauseRestartConfirmIndex = 1;  // default No
-                        break;
-                    case 2:  // Sound
-                        ui_.soundEnabled = !ui_.soundEnabled;
-                        syncSaveFromUi();
-                        break;
-                    case 3:  // Main menu
-                        returnToMenu(game_, ui_);
-                        ui_.pauseIndex = 0;
-                        ui_.pauseRestartConfirm = false;
-                        clearPending(pending_);
-                        previousState_ = game_.state();
-                        break;
-                    default:
-                        break;
-                }
-            } else if (uiInput.back) {
-                game_.resume();
-                clearPending(pending_);
-                previousState_ = game_.state();
-            }
-        } else {
-            if (uiInput.up || uiInput.down || uiInput.left || uiInput.right) {
-                ui_.pauseRestartConfirmIndex = 1 - ui_.pauseRestartConfirmIndex;
-            }
-            if (uiInput.mouseClicked) {
-                if (uiPauseConfirmHit(0, uiInput.mouseX, uiInput.mouseY)) {
-                    ui_.pauseRestartConfirmIndex = 0;
-                    uiInput.confirm = true;
-                } else if (uiPauseConfirmHit(1, uiInput.mouseX, uiInput.mouseY)) {
-                    ui_.pauseRestartConfirmIndex = 1;
-                    uiInput.confirm = true;
-                }
-            }
-            if (uiInput.confirm) {
-                if (ui_.pauseRestartConfirmIndex == 0) {
-                    restartRun(game_, ui_);
-                    ui_.pauseRestartConfirm = false;
-                    ui_.pauseIndex = 0;
-                    clearPending(pending_);
-                    previousState_ = game_.state();
-                } else {
-                    ui_.pauseRestartConfirm = false;
-                }
-            } else if (uiInput.back) {
-                ui_.pauseRestartConfirm = false;
-            }
-        }
-        return FrameOutcome{true};
     }
 
-    if (stateBefore == GameState::GameOver || stateBefore == GameState::Completed) {
-        if (uiInput.toggleSound) {
-            ui_.soundEnabled = !ui_.soundEnabled;
-            syncSaveFromUi();
-        }
-        if (uiInput.toggleMusic) {
-            ui_.musicEnabled = !ui_.musicEnabled;
-            syncSaveFromUi();
-        }
-        if (uiInput.restart) {
-            restartRun(game_, ui_);
-            clearPending(pending_);
-            previousState_ = game_.state();
-            return FrameOutcome{true};
-        }
-        if (uiInput.up || uiInput.upRepeat || uiInput.down || uiInput.downRepeat) {
-            ui_.resultIndex = 1 - ui_.resultIndex;
-        }
+    if (!ui_.pauseRestartConfirm) {
+        if (uiInput.up || uiInput.upRepeat) ui_.pauseIndex = (ui_.pauseIndex + 3) % 4;
+        if (uiInput.down || uiInput.downRepeat) ui_.pauseIndex = (ui_.pauseIndex + 1) % 4;
         if (uiInput.mouseClicked) {
-            if (uiResultItemHit(0, uiInput.mouseX, uiInput.mouseY)) {
-                ui_.resultIndex = 0;
-                uiInput.confirm = true;
-            } else if (uiResultItemHit(1, uiInput.mouseX, uiInput.mouseY)) {
-                ui_.resultIndex = 1;
-                uiInput.confirm = true;
+            for (int i = 0; i < 4; ++i) {
+                if (uiPauseItemHit(i, uiInput.mouseX, uiInput.mouseY)) {
+                    ui_.pauseIndex = i;
+                    uiInput.confirm = true;  // reuse confirm path
+                    break;
+                }
             }
         }
         if (uiInput.confirm) {
-            if (ui_.resultIndex == 0) {
-                restartRun(game_, ui_);
-            } else {
-                returnToMenu(game_, ui_);
-                ui_.resultIndex = 0;
+            switch (ui_.pauseIndex) {
+                case 0:  // Resume
+                    game_.resume();
+                    commitTransition();
+                    break;
+                case 1:  // Restart (confirm)
+                    ui_.pauseRestartConfirm = true;
+                    ui_.pauseRestartConfirmIndex = 1;  // default No
+                    break;
+                case 2:  // Sound
+                    ui_.save.soundEnabled = !ui_.save.soundEnabled;
+                    markSaveDirty();
+                    break;
+                case 3:  // Main menu
+                    returnToMenu(game_, ui_);
+                    ui_.pauseIndex = 0;
+                    ui_.pauseRestartConfirm = false;
+                    commitTransition();
+                    break;
+                default:
+                    break;
             }
-            clearPending(pending_);
-            previousState_ = game_.state();
         } else if (uiInput.back) {
-            returnToMenu(game_, ui_);
-            ui_.resultIndex = 0;
-            clearPending(pending_);
-            previousState_ = game_.state();
+            game_.resume();
+            commitTransition();
         }
-        return FrameOutcome{true};
+        return;
     }
 
-    // Playing.
+    if (uiInput.up || uiInput.down || uiInput.left || uiInput.right) {
+        ui_.pauseRestartConfirmIndex = 1 - ui_.pauseRestartConfirmIndex;
+    }
+    if (uiInput.mouseClicked) {
+        if (uiPauseConfirmHit(0, uiInput.mouseX, uiInput.mouseY)) {
+            ui_.pauseRestartConfirmIndex = 0;
+            uiInput.confirm = true;
+        } else if (uiPauseConfirmHit(1, uiInput.mouseX, uiInput.mouseY)) {
+            ui_.pauseRestartConfirmIndex = 1;
+            uiInput.confirm = true;
+        }
+    }
+    if (uiInput.confirm) {
+        if (ui_.pauseRestartConfirmIndex == 0) {
+            restartRun();
+            ui_.pauseRestartConfirm = false;
+            ui_.pauseIndex = 0;
+            commitTransition();
+        } else {
+            ui_.pauseRestartConfirm = false;
+        }
+    } else if (uiInput.back) {
+        ui_.pauseRestartConfirm = false;
+    }
+}
+
+void AppController::handleResult(UiInput uiInput) {
+    handleAudioToggles(uiInput);
+    if (uiInput.restart) {
+        restartRun();
+        commitTransition();
+        return;
+    }
+    if (uiInput.up || uiInput.upRepeat || uiInput.down || uiInput.downRepeat) {
+        ui_.resultIndex = 1 - ui_.resultIndex;
+    }
+    if (uiInput.mouseClicked) {
+        if (uiResultItemHit(0, uiInput.mouseX, uiInput.mouseY)) {
+            ui_.resultIndex = 0;
+            uiInput.confirm = true;
+        } else if (uiResultItemHit(1, uiInput.mouseX, uiInput.mouseY)) {
+            ui_.resultIndex = 1;
+            uiInput.confirm = true;
+        }
+    }
+    if (uiInput.confirm && ui_.resultIndex == 0) {
+        restartRun();
+        commitTransition();
+    } else if (uiInput.confirm || uiInput.back) {
+        returnToMenu(game_, ui_);
+        ui_.resultIndex = 0;
+        commitTransition();
+    }
+}
+
+FrameOutcome AppController::handlePlaying(const UiInput& uiInput, const InputFrame& gameplayInput) {
     if (!uiInput.windowFocused) {
         // Don't let gravity or lock delay run while another app has focus.
-        game_.pause();
-        ui_.pauseIndex = 0;
-        ui_.pauseRestartConfirm = false;
-        clearPending(pending_);
-        previousState_ = game_.state();
+        pauseGame(false);
         return FrameOutcome{true};
     }
 
     mergePressed(pending_, gameplayInput);
     copyHeld(pending_, gameplayInput);
 
-    if (uiInput.toggleSound) {
-        ui_.soundEnabled = !ui_.soundEnabled;
-        syncSaveFromUi();
-    }
-    if (uiInput.toggleMusic) {
-        ui_.musicEnabled = !ui_.musicEnabled;
-        syncSaveFromUi();
-    }
+    handleAudioToggles(uiInput);
     if (uiInput.restart) {
-        game_.pause();
-        ui_.pauseIndex = 1;
-        ui_.pauseRestartConfirm = true;
-        ui_.pauseRestartConfirmIndex = 0;
-        clearPending(pending_);
-        previousState_ = game_.state();
+        pauseGame(true);
         return FrameOutcome{true};
     }
-    if (pending_.pausePressed) {
-        pending_.pausePressed = false;
-        game_.pause();
-        ui_.pauseIndex = 0;
-        ui_.pauseRestartConfirm = false;
-        clearPending(pending_);
-        previousState_ = game_.state();
+    if (uiInput.pause) {
+        pauseGame(false);
         return FrameOutcome{true};
-    }
-
-    if (game_.state() != GameState::Playing) {
-        clearPressedEdges(pending_);
     }
     return FrameOutcome{false};
 }

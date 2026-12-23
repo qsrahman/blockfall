@@ -2,7 +2,7 @@
 
 #include <raylib.h>
 
-#include <algorithm>
+#include "ui_layout.h"
 
 namespace blockfall {
 
@@ -37,16 +37,9 @@ RawInput pollRawInput() {
     raw.windowFocused = IsWindowFocused();
 
     const Vector2 mouse = GetMousePosition();
-    const int screenWidth = GetScreenWidth();
-    const int screenHeight = GetScreenHeight();
-    const float scale = std::min(static_cast<float>(screenWidth) / 960.0f,
-                                 static_cast<float>(screenHeight) / 720.0f);
-    const float viewportWidth = 960.0f * scale;
-    const float viewportHeight = 720.0f * scale;
-    const float offsetX = (static_cast<float>(screenWidth) - viewportWidth) * 0.5f;
-    const float offsetY = (static_cast<float>(screenHeight) - viewportHeight) * 0.5f;
-    raw.mouseX = static_cast<int>((mouse.x - offsetX) / scale);
-    raw.mouseY = static_cast<int>((mouse.y - offsetY) / scale);
+    const Viewport view = computeViewport(GetScreenWidth(), GetScreenHeight());
+    raw.mouseX = static_cast<int>((mouse.x - view.offsetX) / view.scale);
+    raw.mouseY = static_cast<int>((mouse.y - view.offsetY) / view.scale);
     return raw;
 }
 

@@ -79,7 +79,7 @@ MappedInput InputMapper::poll(const RawInput& raw, double frameDeltaSeconds) {
     holdDown_ = hold;
 
     const bool pause = raw.keyP || raw.keyEscape;
-    frame.pausePressed = pause && !pauseDown_;
+    ui.pause = pause && !pauseDown_;
     pauseDown_ = pause;
 
     // UI navigation: fresh presses plus a modest repeat for vertical lists.

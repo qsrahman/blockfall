@@ -4,7 +4,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <random>
 
 namespace blockfall {
 namespace {
@@ -145,15 +144,6 @@ Game::Game(GameRules rules, std::uint32_t seed) : rules_(rules), seed_(seed), qu
     resetRun();
 }
 
-void Game::setRandomSeed() {
-    std::random_device rd;
-    std::uint32_t s = static_cast<std::uint32_t>(rd());
-    if (s == 0u) {
-        s = 1u;
-    }
-    seed_ = s;
-}
-
 void Game::returnToMainMenu() {
     mode_ = GameMode::Marathon;
     state_ = GameState::MainMenu;
@@ -177,8 +167,7 @@ void Game::resetRun() {
     horizontalHeldDirection_ = 0;
     lockDelayElapsedSeconds_ = 0.0;
     lockResetsUsed_ = 0;
-    lastActionWasRotation_ = false;
-    lastRotationUsedFifthKick_ = false;
+    clearRotationFlags();
     comboIndex_ = -1;
     backToBackActive_ = false;
     elapsedSeconds_ = 0.0;
@@ -199,8 +188,7 @@ bool Game::spawnPieceType(PieceType type) {
     softDropAccumulatorSeconds_ = 0.0;
     lockDelayElapsedSeconds_ = 0.0;
     lockResetsUsed_ = 0;
-    lastActionWasRotation_ = false;
-    lastRotationUsedFifthKick_ = false;
+    clearRotationFlags();
     return true;
 }
 
@@ -225,18 +213,9 @@ bool Game::tryHold() {
         return false;
     }
 
-    if (!heldType_) {
-        const PieceType outgoing = activePiece_.type;
-        if (!spawnActivePiece()) {
-            return false;
-        }
-        heldType_ = outgoing;
-        holdUsed_ = true;
-        return true;
-    }
-
     const PieceType outgoing = activePiece_.type;
-    if (!spawnPieceType(*heldType_)) {
+    const bool spawned = heldType_ ? spawnPieceType(*heldType_) : spawnActivePiece();
+    if (!spawned) {
         return false;
     }
     heldType_ = outgoing;
@@ -271,8 +250,7 @@ bool Game::tryMoveDown(bool fromSoftDrop) {
         return false;
     }
     activePiece_ = candidate;
-    lastActionWasRotation_ = false;
-    lastRotationUsedFifthKick_ = false;
+    clearRotationFlags();
     if (fromSoftDrop) {
         ++stats_.score;
     }
@@ -287,16 +265,14 @@ bool Game::isGrounded() const {
                      activePiece_.origin.y + 1);
 }
 
-void Game::onSuccessfulHorizontalMove(bool wasGrounded) {
+void Game::clearRotationFlags() {
     lastActionWasRotation_ = false;
     lastRotationUsedFifthKick_ = false;
-    if ((wasGrounded || isGrounded()) && lockResetsUsed_ < rules_.lockResetLimit) {
-        lockDelayElapsedSeconds_ = 0.0;
-        ++lockResetsUsed_;
-    }
 }
 
-void Game::onSuccessfulRotation(bool wasGrounded) {
+// A successful move or rotation restarts lock delay if the piece was or is now grounded,
+// until the reset cap is reached.
+void Game::resetLockDelayIfGrounded(bool wasGrounded) {
     if ((wasGrounded || isGrounded()) && lockResetsUsed_ < rules_.lockResetLimit) {
         lockDelayElapsedSeconds_ = 0.0;
         ++lockResetsUsed_;
@@ -327,7 +303,8 @@ void Game::applyHorizontalMovement(double deltaSeconds, const InputFrame& input)
         if (!tryMoveHorizontal(dir)) {
             return false;
         }
-        onSuccessfulHorizontalMove(wasGrounded);
+        clearRotationFlags();
+        resetLockDelayIfGrounded(wasGrounded);
         return true;
     };
 
@@ -373,24 +350,20 @@ void Game::applyHorizontalMovement(double deltaSeconds, const InputFrame& input)
 }
 
 void Game::applyRotation(const InputFrame& input) {
-    const bool wasGrounded = isGrounded();
-    if (input.rotateCwPressed) {
-        const RotationResult result = tryRotateCwDetailed(board_, activePiece_);
-        if (result.success) {
-            lastActionWasRotation_ = true;
-            lastRotationUsedFifthKick_ = result.usedFifthKick;
-            lastTickEvents_.rotated = true;
-            onSuccessfulRotation(wasGrounded);
-        }
-    } else if (input.rotateCcwPressed) {
-        const RotationResult result = tryRotateCcwDetailed(board_, activePiece_);
-        if (result.success) {
-            lastActionWasRotation_ = true;
-            lastRotationUsedFifthKick_ = result.usedFifthKick;
-            lastTickEvents_.rotated = true;
-            onSuccessfulRotation(wasGrounded);
-        }
+    if (!input.rotateCwPressed && !input.rotateCcwPressed) {
+        return;
     }
+    const bool wasGrounded = isGrounded();
+    const RotationResult result = input.rotateCwPressed
+                                      ? tryRotateCwDetailed(board_, activePiece_)
+                                      : tryRotateCcwDetailed(board_, activePiece_);
+    if (!result.success) {
+        return;
+    }
+    lastActionWasRotation_ = true;
+    lastRotationUsedFifthKick_ = result.usedFifthKick;
+    lastTickEvents_.rotated = true;
+    resetLockDelayIfGrounded(wasGrounded);
 }
 
 void Game::updateLockDelay(double deltaSeconds) {
@@ -493,8 +466,7 @@ void Game::lockActivePiece() {
     lastTickEvents_.backToBack = backToBackBonusApplied;
     lastTickEvents_.levelUp = leveledUp;
 
-    lastActionWasRotation_ = false;
-    lastRotationUsedFifthKick_ = false;
+    clearRotationFlags();
 
     if (mode_ == GameMode::Sprint && stats_.lines >= kSprintLineGoal) {
         state_ = GameState::Completed;
@@ -533,7 +505,15 @@ int Game::displayLines() const {
  * @param mode The game mode.
  */
 void Game::start(GameMode mode) {
+    start(mode, seed_);
+}
+
+/**
+ * Starts a new game with the specified mode and piece-queue seed.
+ */
+void Game::start(GameMode mode, std::uint32_t seed) {
     mode_ = mode;
+    seed_ = seed;
     resetRun();
     state_ = GameState::Playing;
     spawnActivePiece();
@@ -586,9 +566,6 @@ void Game::update(double fixedDeltaSeconds, const InputFrame& input) {
     }
 
     updateLockDelay(delta);
-    if (state_ != GameState::Playing) {
-        return;
-    }
 }
 
 /**
@@ -614,6 +591,10 @@ void Game::resume() {
  */
 void Game::restart() {
     start(mode_);
+}
+
+void Game::restart(std::uint32_t seed) {
+    start(mode_, seed);
 }
 
 }  // namespace blockfall

@@ -7,13 +7,14 @@
 #include "board.h"
 #include "game_types.h"
 #include "piece.h"
+#include "ui_layout.h"
 #include "ui_state.h"
 
 namespace blockfall {
 namespace ui {
 
-inline constexpr int kVirtualWidth = 960;
-inline constexpr int kVirtualHeight = 720;
+using blockfall::kVirtualHeight;
+using blockfall::kVirtualWidth;
 inline constexpr int kCellSize = 28;
 
 inline constexpr Color rgb(unsigned char r, unsigned char g, unsigned char b,

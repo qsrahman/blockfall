@@ -15,13 +15,15 @@ class Game {
 public:
     explicit Game(GameRules rules = {}, std::uint32_t seed = 1u);
 
+    // Starts a run. Without a seed, the previous one is reused (deterministic replays/tests).
     void start(GameMode mode);
+    void start(GameMode mode, std::uint32_t seed);
     void update(double fixedDeltaSeconds, const InputFrame& input);
     void pause();
     void resume();
     void restart();
+    void restart(std::uint32_t seed);
     void returnToMainMenu();
-    void setRandomSeed();
 
     GameState state() const { return state_; }
     GameMode mode() const { return mode_; }
@@ -49,8 +51,8 @@ private:
     bool tryMoveHorizontal(int dx);
     bool tryMoveDown(bool fromSoftDrop);
     bool isGrounded() const;
-    void onSuccessfulHorizontalMove(bool wasGrounded);
-    void onSuccessfulRotation(bool wasGrounded);
+    void clearRotationFlags();
+    void resetLockDelayIfGrounded(bool wasGrounded);
     void updateLockDelay(double deltaSeconds);
     int dropDistance() const;
     void hardDrop();

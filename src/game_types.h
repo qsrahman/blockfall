@@ -36,8 +36,6 @@ struct InputFrame {
     bool rotateCcwPressed = false;
     bool hardDropPressed = false;
     bool holdPressed = false;
-
-    bool pausePressed = false;
 };
 
 struct GameRules {

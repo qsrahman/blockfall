@@ -43,21 +43,21 @@ void updateMouseCursor(const blockfall::Game& game, const blockfall::UiViewState
 }
 
 void applyAudioCues(blockfall::AudioManager& audio, const blockfall::TickCues& cues) {
-    if (cues.moved) audio.playMove();
-    if (cues.softDropped) audio.playSoftDrop();
-    if (cues.hardDropped) audio.playHardDrop();
-    if (cues.held) audio.playHold();
-    if (cues.rotated) audio.playRotate();
-    if (cues.locked) audio.playLock();
-    if (cues.tSpin) audio.playTSpin();
+    if (cues.moved) audio.play(blockfall::Sfx::Move);
+    if (cues.softDropped) audio.play(blockfall::Sfx::SoftDrop);
+    if (cues.hardDropped) audio.play(blockfall::Sfx::HardDrop);
+    if (cues.held) audio.play(blockfall::Sfx::Hold);
+    if (cues.rotated) audio.play(blockfall::Sfx::Rotate);
+    if (cues.locked) audio.play(blockfall::Sfx::Lock);
+    if (cues.tSpin) audio.play(blockfall::Sfx::TSpin);
     if (cues.tetrisClear) {
-        audio.playTetrisClear();
+        audio.play(blockfall::Sfx::TetrisClear);
     } else if (cues.lineClear) {
-        audio.playLineClear();
+        audio.play(blockfall::Sfx::LineClear);
     }
-    if (cues.levelUp) audio.playLevelUp();
-    if (cues.sprintComplete) audio.playSprintComplete();
-    if (cues.gameOver) audio.playGameOver();
+    if (cues.levelUp) audio.play(blockfall::Sfx::LevelUp);
+    if (cues.sprintComplete) audio.play(blockfall::Sfx::SprintComplete);
+    if (cues.gameOver) audio.play(blockfall::Sfx::GameOver);
 }
 
 void syncWindowChrome(const blockfall::Game& game, bool focused, bool& cursorHidden,
@@ -136,12 +136,9 @@ void applyWindowIcon() {
 }  // namespace
 
 int main() {
-    constexpr int kScreenWidth = 960;
-    constexpr int kScreenHeight = 720;
-
     const bool bundled = useBundledAssetsIfPresent();
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
-    InitWindow(kScreenWidth, kScreenHeight, "Blockfall");
+    InitWindow(blockfall::kVirtualWidth, blockfall::kVirtualHeight, "Blockfall");
     if (!bundled) {
         applyWindowIcon();
     }
@@ -152,24 +149,18 @@ int main() {
     blockfall::loadRenderer();
 
     blockfall::Game game;
-    game.setRandomSeed();
     blockfall::InputMapper input;
     blockfall::UiViewState ui{};
 
     const std::filesystem::path savePath = blockfall::defaultSavePath();
-    blockfall::SaveData save = blockfall::loadSaveData(savePath);
-    ui.soundEnabled = save.soundEnabled;
-    ui.musicEnabled = save.musicEnabled;
-    ui.bestMarathonScore = save.marathonBestScore;
-    ui.bestSprintTimeMs = save.sprintBestTimeMs;
-    ui.hasBestSprintTime = save.sprintHasBestTime;
+    ui.save = blockfall::loadSaveData(savePath);
 
     blockfall::AudioManager audio;
-    audio.setEnabled(ui.soundEnabled);
-    audio.setMusicEnabled(ui.musicEnabled);
+    audio.setEnabled(ui.save.soundEnabled);
+    audio.setMusicEnabled(ui.save.musicEnabled);
     audio.load();
 
-    blockfall::AppController controller(game, ui, save);
+    blockfall::AppController controller(game, ui);
 
     double previous = GetTime();
     double accumulator = 0.0;
@@ -177,14 +168,14 @@ int main() {
     std::string windowTitle;
 
     auto syncPresentation = [&](bool focused) {
-        if (audio.enabled() != ui.soundEnabled) {
-            audio.setEnabled(ui.soundEnabled);
+        if (audio.enabled() != ui.save.soundEnabled) {
+            audio.setEnabled(ui.save.soundEnabled);
         }
-        if (audio.musicEnabled() != ui.musicEnabled) {
-            audio.setMusicEnabled(ui.musicEnabled);
+        if (audio.musicEnabled() != ui.save.musicEnabled) {
+            audio.setMusicEnabled(ui.save.musicEnabled);
         }
         if (controller.saveDirty()) {
-            blockfall::saveSaveData(savePath, save);
+            blockfall::saveSaveData(savePath, ui.save);
             controller.clearSaveDirty();
         }
         syncWindowChrome(game, focused, cursorHidden, windowTitle);
@@ -240,7 +231,7 @@ int main() {
         blockfall::drawFrame(game, ui);
     }
 
-    blockfall::saveSaveData(savePath, save);
+    blockfall::saveSaveData(savePath, ui.save);
     audio.unload();
     blockfall::unloadRenderer();
     CloseWindow();

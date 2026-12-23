@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
@@ -34,52 +35,39 @@ bool parseBool(const std::string& value, bool* out) {
     return false;
 }
 
-bool parseInt(const std::string& value, int* out) {
-    if (value.empty()) return false;
-    std::size_t index = 0;
-    int sign = 1;
-    if (value[index] == '-') {
-        sign = -1;
-        ++index;
-        if (index >= value.size()) return false;
+// Writes *out only when the whole value is an integer >= minValue.
+bool parseIntAtLeast(const std::string& value, int minValue, int* out) {
+    int parsed = 0;
+    const char* end = value.data() + value.size();
+    const auto result = std::from_chars(value.data(), end, parsed);
+    if (result.ec != std::errc{} || result.ptr != end || parsed < minValue) {
+        return false;
     }
-    int result = 0;
-    for (; index < value.size(); ++index) {
-        const char c = value[index];
-        if (c < '0' || c > '9') return false;
-        const int digit = c - '0';
-        if (result > (2147483647 - digit) / 10) return false;
-        result = result * 10 + digit;
-    }
-    *out = sign * result;
+    *out = parsed;
     return true;
+}
+
+std::filesystem::path envPath(const char* name) {
+    const char* value = std::getenv(name);
+    return (value != nullptr && value[0] != '\0') ? std::filesystem::path(value)
+                                                  : std::filesystem::path{};
 }
 
 std::filesystem::path appDataDirFromHome(const std::filesystem::path& home) {
 #if defined(_WIN32)
-    (void)home;
-    const char* appData = std::getenv("APPDATA");
-    if (appData != nullptr && appData[0] != '\0') {
-        return std::filesystem::path(appData) / "Blockfall";
+    const std::filesystem::path appData = envPath("APPDATA");
+    if (!appData.empty()) {
+        return appData / "Blockfall";
     }
-    if (!home.empty()) {
-        return home / "AppData" / "Roaming" / "Blockfall";
-    }
-    return {};
+    return home.empty() ? home : home / "AppData" / "Roaming" / "Blockfall";
 #elif defined(__APPLE__)
-    if (!home.empty()) {
-        return home / "Library" / "Application Support" / "Blockfall";
-    }
-    return {};
+    return home.empty() ? home : home / "Library" / "Application Support" / "Blockfall";
 #else
-    const char* xdg = std::getenv("XDG_DATA_HOME");
-    if (xdg != nullptr && xdg[0] != '\0') {
-        return std::filesystem::path(xdg) / "blockfall";
+    const std::filesystem::path xdg = envPath("XDG_DATA_HOME");
+    if (!xdg.empty()) {
+        return xdg / "blockfall";
     }
-    if (!home.empty()) {
-        return home / ".local" / "share" / "blockfall";
-    }
-    return {};
+    return home.empty() ? home : home / ".local" / "share" / "blockfall";
 #endif
 }
 
@@ -94,18 +82,15 @@ std::filesystem::path defaultSavePathForHome(const std::filesystem::path& home) 
 }
 
 std::filesystem::path defaultSavePath() {
-    const char* home = std::getenv("HOME");
 #if defined(_WIN32)
-    const char* userProfile = std::getenv("USERPROFILE");
-    const std::filesystem::path homePath =
-        (userProfile != nullptr && userProfile[0] != '\0')
-            ? std::filesystem::path(userProfile)
-            : (home != nullptr ? std::filesystem::path(home) : std::filesystem::path{});
+    std::filesystem::path home = envPath("USERPROFILE");
+    if (home.empty()) {
+        home = envPath("HOME");
+    }
+    return defaultSavePathForHome(home);
 #else
-    const std::filesystem::path homePath =
-        (home != nullptr && home[0] != '\0') ? std::filesystem::path(home) : std::filesystem::path{};
+    return defaultSavePathForHome(envPath("HOME"));
 #endif
-    return defaultSavePathForHome(homePath);
 }
 
 std::string serializeSaveData(const SaveData& data) {
@@ -138,60 +123,21 @@ SaveData parseSaveData(std::istream& input) {
         const std::string value = trim(trimmed.substr(eq + 1));
 
         if (key == "version") {
-            int parsed = 0;
-            if (parseInt(value, &parsed) && parsed >= 1) {
-                data.version = parsed;
-            }
-            // Unknown/invalid version: keep defaults-safe data; caller still gets a valid object.
-            continue;
-        }
-        if (key == "marathon_best_score") {
-            int parsed = 0;
-            if (parseInt(value, &parsed) && parsed >= 0) {
-                data.marathonBestScore = parsed;
-            }
-            continue;
-        }
-        if (key == "sprint_best_time_ms") {
-            int parsed = 0;
-            if (parseInt(value, &parsed) && parsed >= 0) {
-                data.sprintBestTimeMs = parsed;
-            }
-            continue;
-        }
-        if (key == "sprint_has_best") {
-            bool parsed = false;
-            if (parseBool(value, &parsed)) {
-                data.sprintHasBestTime = parsed;
-            }
-            continue;
-        }
-        if (key == "sound_enabled") {
-            bool parsed = true;
-            if (parseBool(value, &parsed)) {
-                data.soundEnabled = parsed;
-            }
-            continue;
-        }
-        if (key == "music_enabled") {
-            bool parsed = true;
-            if (parseBool(value, &parsed)) {
-                data.musicEnabled = parsed;
-            }
-            continue;
+            parseIntAtLeast(value, 1, &data.version);
+        } else if (key == "marathon_best_score") {
+            parseIntAtLeast(value, 0, &data.marathonBestScore);
+        } else if (key == "sprint_best_time_ms") {
+            parseIntAtLeast(value, 0, &data.sprintBestTimeMs);
+        } else if (key == "sprint_has_best") {
+            parseBool(value, &data.sprintHasBestTime);
+        } else if (key == "sound_enabled") {
+            parseBool(value, &data.soundEnabled);
+        } else if (key == "music_enabled") {
+            parseBool(value, &data.musicEnabled);
         }
         // Unknown keys are ignored for forward compatibility.
     }
 
-    // Normalize inconsistent combinations.
-    if (!data.sprintHasBestTime) {
-        data.sprintBestTimeMs = std::max(0, data.sprintBestTimeMs);
-    } else if (data.sprintBestTimeMs < 0) {
-        data.sprintHasBestTime = false;
-        data.sprintBestTimeMs = 0;
-    }
-    if (data.marathonBestScore < 0) data.marathonBestScore = 0;
-    if (data.version < 1) data.version = 1;
     return data;
 }
 
@@ -246,21 +192,13 @@ bool saveSaveData(const std::filesystem::path& path, const SaveData& data) {
         }
     }
 
+    // rename() atomically replaces an existing target on POSIX and Windows.
     std::filesystem::rename(tempPath, path, ec);
-    if (!ec) {
-        return true;
+    if (ec) {
+        std::filesystem::remove(tempPath, ec);
+        return false;
     }
-
-    // rename() may fail across filesystems or when target exists on some platforms.
-    std::filesystem::remove(path, ec);
-    ec.clear();
-    std::filesystem::rename(tempPath, path, ec);
-    if (!ec) {
-        return true;
-    }
-
-    std::filesystem::remove(tempPath, ec);
-    return false;
+    return true;
 }
 
 }  // namespace blockfall

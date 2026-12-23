@@ -2,75 +2,39 @@
 
 #include <raylib.h>
 
+#include <array>
+#include <cstddef>
+
 namespace blockfall {
 namespace {
 
-struct LoadedSound {
-    Sound sound{};
-    bool loaded = false;
+struct SfxSpec {
+    const char* path;
+    float volume;  // balances measured WAV loudness (RMS) so no cue clips past full scale
 };
 
-LoadedSound gMove;
-LoadedSound gSoftDrop;
-LoadedSound gHardDrop;
-LoadedSound gHold;
-LoadedSound gRotate;
-LoadedSound gLock;
-LoadedSound gTSpin;
-LoadedSound gLineClear;
-LoadedSound gTetrisClear;
-LoadedSound gLevelUp;
-LoadedSound gGameOver;
-LoadedSound gSprintComplete;
-
-Music gMusic{};
-bool gMusicLoaded = false;
-bool gMusicStarted = false;
-bool gMusicPaused = false;
+// Indexed by Sfx. Frequent movement ticks sit below placement and reward cues.
+constexpr std::array<SfxSpec, static_cast<std::size_t>(Sfx::Count)> kSfxSpecs = {{
+    {"assets/sounds/move.wav", 0.47f},            // Move: raw -13.5 dBFS -> about -20.0
+    {"assets/sounds/soft-drop.wav", 0.21f},       // SoftDrop: raw -11.4 dBFS -> about -25.0
+    {"assets/sounds/hard-drop.wav", 0.63f},       // HardDrop: raw -7.0 dBFS -> about -11.0
+    {"assets/sounds/hold.wav", 0.53f},            // Hold: raw -10.5 dBFS -> about -16.0
+    {"assets/sounds/rotate.wav", 0.40f},          // Rotate: raw -12.4 dBFS -> about -20.4
+    {"assets/sounds/lock.wav", 0.50f},            // Lock: raw -8.2 dBFS -> about -14.2
+    {"assets/sounds/t-spin.wav", 0.95f},          // TSpin: raw -13.8 dBFS -> about -14.2
+    {"assets/sounds/line-clear.wav", 0.89f},      // LineClear: raw -12.0 dBFS -> about -13.0
+    {"assets/sounds/tetris-clear.wav", 1.00f},    // TetrisClear: raw -13.1 dBFS -> about -13.1
+    {"assets/sounds/level-up.wav", 0.65f},        // LevelUp: raw -10.3 dBFS -> about -14.0
+    {"assets/sounds/game-over.wav", 1.00f},       // GameOver: raw -16.0 dBFS -> about -16.0
+    {"assets/sounds/sprint-complete.wav", 0.85f}, // SprintComplete: raw -10.6 dBFS -> about -12.0
+}};
 
 // Original looping track peaks around 0.64 full scale at unity; 0.45 keeps it
 // clearly underneath the SFX mix. Master mute still controls everything.
 constexpr float kMusicVolume = 0.45f;
 
-// Per-cue levels balance measured WAV loudness (RMS) so frequent movement ticks
-// sit below placement and reward cues, and no cue clips past full scale.
-constexpr float kMoveVolume = 0.47f;          // raw -13.5 dBFS -> about -20.0
-constexpr float kSoftDropVolume = 0.21f;      // raw -11.4 dBFS -> about -25.0
-constexpr float kHardDropVolume = 0.63f;      // raw  -7.0 dBFS -> about -11.0
-constexpr float kHoldVolume = 0.53f;          // raw -10.5 dBFS -> about -16.0
-constexpr float kRotateVolume = 0.40f;        // raw -12.4 dBFS -> about -20.4
-constexpr float kLockVolume = 0.50f;          // raw  -8.2 dBFS -> about -14.2
-constexpr float kTSpinVolume = 0.95f;         // raw -13.8 dBFS -> about -14.2
-constexpr float kLineClearVolume = 0.89f;     // raw -12.0 dBFS -> about -13.0
-constexpr float kTetrisClearVolume = 1.00f;   // raw -13.1 dBFS -> about -13.1
-constexpr float kLevelUpVolume = 0.65f;       // raw -10.3 dBFS -> about -14.0
-constexpr float kGameOverVolume = 1.00f;      // raw -16.0 dBFS -> about -16.0
-constexpr float kSprintCompleteVolume = 0.85f; // raw -10.6 dBFS -> about -12.0
-
-LoadedSound loadSoundIfPresent(const char* path, float volume) {
-    LoadedSound slot{};
-    if (FileExists(path)) {
-        slot.sound = LoadSound(path);
-        slot.loaded = slot.sound.frameCount > 0;
-        if (slot.loaded) {
-            SetSoundVolume(slot.sound, volume);
-        }
-    }
-    return slot;
-}
-
-void unloadSlot(LoadedSound& slot) {
-    if (slot.loaded) {
-        UnloadSound(slot.sound);
-        slot = {};
-    }
-}
-
-void playSlot(const LoadedSound& slot, bool enabled, bool ready) {
-    if (enabled && ready && slot.loaded) {
-        PlaySound(slot.sound);
-    }
-}
+// Soft drop ticks per cell (60/s); throttle so held drop reads as a soft tick, not a buzz.
+constexpr double kSoftDropMinIntervalSeconds = 0.10;
 
 }  // namespace
 
@@ -81,61 +45,54 @@ void AudioManager::load() {
     if (ready_) {
         SetMasterVolume(enabled_ ? 1.0f : 0.0f);
     }
-    gMove = loadSoundIfPresent("assets/sounds/move.wav", kMoveVolume);
-    gSoftDrop = loadSoundIfPresent("assets/sounds/soft-drop.wav", kSoftDropVolume);
-    gHardDrop = loadSoundIfPresent("assets/sounds/hard-drop.wav", kHardDropVolume);
-    gHold = loadSoundIfPresent("assets/sounds/hold.wav", kHoldVolume);
-    gRotate = loadSoundIfPresent("assets/sounds/rotate.wav", kRotateVolume);
-    gLock = loadSoundIfPresent("assets/sounds/lock.wav", kLockVolume);
-    gTSpin = loadSoundIfPresent("assets/sounds/t-spin.wav", kTSpinVolume);
-    gLineClear = loadSoundIfPresent("assets/sounds/line-clear.wav", kLineClearVolume);
-    gTetrisClear = loadSoundIfPresent("assets/sounds/tetris-clear.wav", kTetrisClearVolume);
-    gLevelUp = loadSoundIfPresent("assets/sounds/level-up.wav", kLevelUpVolume);
-    gGameOver = loadSoundIfPresent("assets/sounds/game-over.wav", kGameOverVolume);
-    gSprintComplete = loadSoundIfPresent("assets/sounds/sprint-complete.wav", kSprintCompleteVolume);
+    for (std::size_t i = 0; i < sounds_.size(); ++i) {
+        Slot& slot = sounds_[i];
+        slot = {};
+        if (FileExists(kSfxSpecs[i].path)) {
+            slot.sound = LoadSound(kSfxSpecs[i].path);
+            slot.loaded = slot.sound.frameCount > 0;
+            if (slot.loaded) {
+                SetSoundVolume(slot.sound, kSfxSpecs[i].volume);
+            }
+        }
+    }
 
     if (ready_) {
         const char* musicPath = "assets/music/blockfall-theme.wav";
         if (FileExists(musicPath)) {
-            gMusic = LoadMusicStream(musicPath);
-            gMusicLoaded = IsMusicValid(gMusic);
-            if (gMusicLoaded) {
-                gMusic.looping = true;
-                SetMusicVolume(gMusic, kMusicVolume);
+            music_ = LoadMusicStream(musicPath);
+            musicLoaded_ = IsMusicValid(music_);
+            if (musicLoaded_) {
+                music_.looping = true;
+                SetMusicVolume(music_, kMusicVolume);
                 if (musicEnabled_) {
-                    PlayMusicStream(gMusic);
-                    gMusicStarted = true;
-                    gMusicPaused = false;
+                    PlayMusicStream(music_);
+                    musicStarted_ = true;
+                    musicPaused_ = false;
                 }
             } else {
-                UnloadMusicStream(gMusic);
-                gMusic = {};
+                UnloadMusicStream(music_);
+                music_ = {};
             }
         }
     }
 }
 
 void AudioManager::unload() {
-    if (gMusicLoaded) {
-        StopMusicStream(gMusic);
-        UnloadMusicStream(gMusic);
-        gMusic = {};
-        gMusicLoaded = false;
-        gMusicStarted = false;
-        gMusicPaused = false;
+    if (musicLoaded_) {
+        StopMusicStream(music_);
+        UnloadMusicStream(music_);
+        music_ = {};
+        musicLoaded_ = false;
+        musicStarted_ = false;
+        musicPaused_ = false;
     }
-    unloadSlot(gMove);
-    unloadSlot(gSoftDrop);
-    unloadSlot(gHardDrop);
-    unloadSlot(gHold);
-    unloadSlot(gRotate);
-    unloadSlot(gLock);
-    unloadSlot(gTSpin);
-    unloadSlot(gLineClear);
-    unloadSlot(gTetrisClear);
-    unloadSlot(gLevelUp);
-    unloadSlot(gGameOver);
-    unloadSlot(gSprintComplete);
+    for (Slot& slot : sounds_) {
+        if (slot.loaded) {
+            UnloadSound(slot.sound);
+        }
+        slot = {};
+    }
     if (ready_ || IsAudioDeviceReady()) {
         CloseAudioDevice();
     }
@@ -143,8 +100,8 @@ void AudioManager::unload() {
 }
 
 void AudioManager::update() {
-    if (ready_ && gMusicLoaded) {
-        UpdateMusicStream(gMusic);
+    if (ready_ && musicLoaded_) {
+        UpdateMusicStream(music_);
     }
 }
 
@@ -157,45 +114,36 @@ void AudioManager::setEnabled(bool enabled) {
 
 void AudioManager::setMusicEnabled(bool enabled) {
     musicEnabled_ = enabled;
-    if (!ready_ || !gMusicLoaded) {
+    if (!ready_ || !musicLoaded_) {
         return;
     }
     if (enabled) {
-        if (!gMusicStarted) {
-            PlayMusicStream(gMusic);
-            gMusicStarted = true;
-            gMusicPaused = false;
-        } else if (gMusicPaused) {
-            ResumeMusicStream(gMusic);
-            gMusicPaused = false;
+        if (!musicStarted_) {
+            PlayMusicStream(music_);
+            musicStarted_ = true;
+            musicPaused_ = false;
+        } else if (musicPaused_) {
+            ResumeMusicStream(music_);
+            musicPaused_ = false;
         }
-    } else if (gMusicStarted && !gMusicPaused) {
-        PauseMusicStream(gMusic);
-        gMusicPaused = true;
+    } else if (musicStarted_ && !musicPaused_) {
+        PauseMusicStream(music_);
+        musicPaused_ = true;
     }
 }
 
-void AudioManager::playMove() { playSlot(gMove, enabled_, ready_); }
-
-void AudioManager::playSoftDrop() {
-    // Soft drop ticks per cell (60/s); throttle so held drop reads as a soft tick, not a buzz.
-    const double now = GetTime();
-    if (now - lastSoftDropPlayedAt_ < 0.10) {
-        return;
+void AudioManager::play(Sfx sfx) {
+    if (sfx == Sfx::SoftDrop) {
+        const double now = GetTime();
+        if (now - lastSoftDropPlayedAt_ < kSoftDropMinIntervalSeconds) {
+            return;
+        }
+        lastSoftDropPlayedAt_ = now;
     }
-    lastSoftDropPlayedAt_ = now;
-    playSlot(gSoftDrop, enabled_, ready_);
+    const Slot& slot = sounds_[static_cast<std::size_t>(sfx)];
+    if (enabled_ && ready_ && slot.loaded) {
+        PlaySound(slot.sound);
+    }
 }
-
-void AudioManager::playHardDrop() { playSlot(gHardDrop, enabled_, ready_); }
-void AudioManager::playHold() { playSlot(gHold, enabled_, ready_); }
-void AudioManager::playRotate() { playSlot(gRotate, enabled_, ready_); }
-void AudioManager::playLock() { playSlot(gLock, enabled_, ready_); }
-void AudioManager::playTSpin() { playSlot(gTSpin, enabled_, ready_); }
-void AudioManager::playLineClear() { playSlot(gLineClear, enabled_, ready_); }
-void AudioManager::playTetrisClear() { playSlot(gTetrisClear, enabled_, ready_); }
-void AudioManager::playLevelUp() { playSlot(gLevelUp, enabled_, ready_); }
-void AudioManager::playGameOver() { playSlot(gGameOver, enabled_, ready_); }
-void AudioManager::playSprintComplete() { playSlot(gSprintComplete, enabled_, ready_); }
 
 }  // namespace blockfall

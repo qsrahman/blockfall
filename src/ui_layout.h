@@ -1,6 +1,31 @@
 #pragma once
 
+#include <algorithm>
+
 namespace blockfall {
+
+inline constexpr int kVirtualWidth = 960;
+inline constexpr int kVirtualHeight = 720;
+
+// Letterboxed placement of the virtual surface inside a window.
+struct Viewport {
+    float scale = 1.0f;
+    float offsetX = 0.0f;
+    float offsetY = 0.0f;
+    float width = 0.0f;
+    float height = 0.0f;
+};
+
+inline Viewport computeViewport(int screenWidth, int screenHeight) {
+    Viewport v;
+    v.scale = std::min(static_cast<float>(screenWidth) / static_cast<float>(kVirtualWidth),
+                       static_cast<float>(screenHeight) / static_cast<float>(kVirtualHeight));
+    v.width = static_cast<float>(kVirtualWidth) * v.scale;
+    v.height = static_cast<float>(kVirtualHeight) * v.scale;
+    v.offsetX = (static_cast<float>(screenWidth) - v.width) * 0.5f;
+    v.offsetY = (static_cast<float>(screenHeight) - v.height) * 0.5f;
+    return v;
+}
 
 // Virtual 960x720 UI bounds shared by drawing and click hit-testing.
 struct UiRect {

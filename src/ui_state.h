@@ -2,6 +2,8 @@
 
 #include <string>
 
+#include "persistence.h"
+
 namespace blockfall {
 
 struct UiViewState {
@@ -10,11 +12,7 @@ struct UiViewState {
     bool pauseRestartConfirm = false;
     int pauseRestartConfirmIndex = 1;  // 0=Yes, 1=No
     int resultIndex = 0;        // 0=Retry, 1=Main Menu
-    bool soundEnabled = true;
-    bool musicEnabled = true;
-    int bestMarathonScore = 0;
-    int bestSprintTimeMs = 0;
-    bool hasBestSprintTime = false;
+    SaveData save;  // persisted settings and records; single source of truth
     bool newRecord = false;
     std::string statusLine;
     double statusSecondsLeft = 0.0;

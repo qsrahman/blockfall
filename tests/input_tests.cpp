@@ -26,7 +26,7 @@ void test_gameplay_key_mapping_and_edges() {
     BF_TEST(!mapped.gameplay.rotateCcwPressed);
     BF_TEST(!mapped.gameplay.hardDropPressed);
     BF_TEST(!mapped.gameplay.holdPressed);
-    BF_TEST(!mapped.gameplay.pausePressed);
+    BF_TEST(!mapped.ui.pause);
     BF_TEST(!mapped.ui.up);
     BF_TEST(!mapped.ui.confirm);
     BF_TEST(!mapped.ui.back);
@@ -110,12 +110,12 @@ void test_gameplay_key_mapping_and_edges() {
     raw = RawInput{};
     raw.keyP = true;
     mapped = poll(mapper, raw);
-    BF_TEST(mapped.gameplay.pausePressed);
+    BF_TEST(mapped.ui.pause);
     raw = RawInput{};
     poll(mapper, raw);
     raw.keyEscape = true;
     mapped = poll(mapper, raw);
-    BF_TEST(mapped.gameplay.pausePressed);
+    BF_TEST(mapped.ui.pause);
     BF_TEST(mapped.ui.back);
 }
 
