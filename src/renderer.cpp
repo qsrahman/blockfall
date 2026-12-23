@@ -43,6 +43,7 @@ constexpr Rectangle kPausePanelRect = toRectangle(kPausePanelBounds);
 constexpr Rectangle kPauseResumeRect = toRectangle(kPauseResumeBounds);
 constexpr Rectangle kPauseRestartRect = toRectangle(kPauseRestartBounds);
 constexpr Rectangle kPauseSoundRect = toRectangle(kPauseSoundBounds);
+constexpr Rectangle kPauseMusicRect = toRectangle(kPauseMusicBounds);
 constexpr Rectangle kPauseMenuRect = toRectangle(kPauseMenuBounds);
 constexpr Rectangle kPauseConfirmYesRect = toRectangle(kPauseConfirmYesBounds);
 constexpr Rectangle kPauseConfirmNoRect = toRectangle(kPauseConfirmNoBounds);
@@ -405,14 +406,17 @@ void drawPauseOverlay(const UiViewState& ui) {
         char soundLabel[32] = {};
         std::snprintf(soundLabel, sizeof(soundLabel), "SOUND: %s", onOff(ui.save.soundEnabled));
         drawButton(kPauseSoundRect, soundLabel, ui.pauseIndex == 2, ui);
-        drawButton(kPauseMenuRect, "MAIN MENU", ui.pauseIndex == 3, ui);
+        char musicLabel[32] = {};
+        std::snprintf(musicLabel, sizeof(musicLabel), "MUSIC: %s", onOff(ui.save.musicEnabled));
+        drawButton(kPauseMusicRect, musicLabel, ui.pauseIndex == 3, ui);
+        drawButton(kPauseMenuRect, "MAIN MENU", ui.pauseIndex == 4, ui);
         char status[64] = {};
         formatAudioStatus(status, sizeof(status), ui);
         drawTextCenteredFit(status,
-                            Rectangle{kPausePanelRect.x, 482, kPausePanelRect.width, 18}, 8, 6,
+                            Rectangle{kPausePanelRect.x, 508, kPausePanelRect.width, 18}, 8, 6,
                             audioStatusColor(ui));
         drawTextCenteredFit("UP/DOWN SELECT  ENTER OK  ESC RESUME",
-                            Rectangle{kPausePanelRect.x, 506, kPausePanelRect.width, 18}, 9, 7,
+                            Rectangle{kPausePanelRect.x, 528, kPausePanelRect.width, 18}, 9, 7,
                             kMutedText);
     } else {
         drawTextCenteredFit("RESTART RUN?",

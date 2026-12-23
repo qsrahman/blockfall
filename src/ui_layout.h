@@ -39,10 +39,12 @@ inline constexpr UiRect kMenuMarathonBounds{210.0f, 176.0f, 540.0f, 96.0f};
 inline constexpr UiRect kMenuSprintBounds{210.0f, 288.0f, 540.0f, 96.0f};
 
 inline constexpr UiRect kPausePanelBounds{300.0f, 170.0f, 360.0f, 380.0f};
-inline constexpr UiRect kPauseResumeBounds{340.0f, 266.0f, 280.0f, 44.0f};
-inline constexpr UiRect kPauseRestartBounds{340.0f, 320.0f, 280.0f, 44.0f};
-inline constexpr UiRect kPauseSoundBounds{340.0f, 374.0f, 280.0f, 44.0f};
-inline constexpr UiRect kPauseMenuBounds{340.0f, 428.0f, 280.0f, 44.0f};
+inline constexpr int kPauseItemCount = 5;  // Resume, Restart, Sound, Music, Main Menu
+inline constexpr UiRect kPauseResumeBounds{340.0f, 266.0f, 280.0f, 40.0f};
+inline constexpr UiRect kPauseRestartBounds{340.0f, 314.0f, 280.0f, 40.0f};
+inline constexpr UiRect kPauseSoundBounds{340.0f, 362.0f, 280.0f, 40.0f};
+inline constexpr UiRect kPauseMusicBounds{340.0f, 410.0f, 280.0f, 40.0f};
+inline constexpr UiRect kPauseMenuBounds{340.0f, 458.0f, 280.0f, 40.0f};
 inline constexpr UiRect kPauseConfirmYesBounds{340.0f, 346.0f, 120.0f, 44.0f};
 inline constexpr UiRect kPauseConfirmNoBounds{500.0f, 346.0f, 120.0f, 44.0f};
 
@@ -60,7 +62,7 @@ inline bool uiPointInRect(int x, int y, const UiRect& rect) {
 // UI hit targets in virtual 960x720 coordinates.
 bool uiMainMenuMarathonHit(int x, int y);
 bool uiMainMenuSprintHit(int x, int y);
-bool uiPauseItemHit(int index, int x, int y);      // 0-3
+bool uiPauseItemHit(int index, int x, int y);      // 0 to kPauseItemCount - 1
 bool uiPauseConfirmHit(int index, int x, int y);   // 0=yes,1=no
 bool uiResultItemHit(int index, int x, int y);     // 0=retry,1=main menu
 

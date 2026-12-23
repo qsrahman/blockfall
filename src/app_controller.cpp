@@ -301,10 +301,10 @@ void AppController::handlePaused(UiInput uiInput) {
     }
 
     if (!ui_.pauseRestartConfirm) {
-        if (uiInput.up || uiInput.upRepeat) ui_.pauseIndex = (ui_.pauseIndex + 3) % 4;
-        if (uiInput.down || uiInput.downRepeat) ui_.pauseIndex = (ui_.pauseIndex + 1) % 4;
+        if (uiInput.up || uiInput.upRepeat) ui_.pauseIndex = (ui_.pauseIndex + kPauseItemCount - 1) % kPauseItemCount;
+        if (uiInput.down || uiInput.downRepeat) ui_.pauseIndex = (ui_.pauseIndex + 1) % kPauseItemCount;
         if (uiInput.mouseClicked) {
-            for (int i = 0; i < 4; ++i) {
+            for (int i = 0; i < kPauseItemCount; ++i) {
                 if (uiPauseItemHit(i, uiInput.mouseX, uiInput.mouseY)) {
                     ui_.pauseIndex = i;
                     uiInput.confirm = true;  // reuse confirm path
@@ -326,7 +326,11 @@ void AppController::handlePaused(UiInput uiInput) {
                     ui_.save.soundEnabled = !ui_.save.soundEnabled;
                     markSaveDirty();
                     break;
-                case 3:  // Main menu
+                case 3:  // Music
+                    ui_.save.musicEnabled = !ui_.save.musicEnabled;
+                    markSaveDirty();
+                    break;
+                case 4:  // Main menu
                     returnToMenu(game_, ui_);
                     ui_.pauseIndex = 0;
                     ui_.pauseRestartConfirm = false;

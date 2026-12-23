@@ -298,6 +298,7 @@ Pause should overlay the current gameplay screen instead of replacing it. Dim th
                  │       > RESUME               │
                  │         RESTART              │
                  │         SOUND: ON            │
+                 │         MUSIC: ON            │
                  │         MAIN MENU            │
                  │   M SOUND: ON   N MUSIC: ON  │
                  │     ENTER SELECT  ESC BACK   │
@@ -310,7 +311,7 @@ Pause should overlay the current gameplay screen instead of replacing it. Dim th
 - Resume returns to exactly the same board, active piece, queue, hold state, and statistics.
 - Restart starts a new run of the same mode. Because this discards the current run, require one additional confirmation selection (`RESTART? YES / NO`) or make the restart item explicitly confirmable.
 - Sound toggles the master sound setting and updates its label immediately.
-- N toggles background music independently of the master sound and updates its visible status immediately.
+- Music toggles background music independently of the master sound and updates its label immediately. M and N remain hotkeys for Sound and Music.
 - Main Menu abandons the current run and returns to the main menu. Do not save an incomplete Sprint time as a record.
 - Up/Down navigates; Enter activates; Escape resumes gameplay.
 - The Sprint timer, gravity, lock delay, and other simulation timers remain frozen while paused.

@@ -25,7 +25,7 @@ void updateMouseCursor(const blockfall::Game& game, const blockfall::UiViewState
             interactive = blockfall::uiPauseConfirmHit(0, mouseX, mouseY) ||
                           blockfall::uiPauseConfirmHit(1, mouseX, mouseY);
         } else {
-            for (int i = 0; i < 4; ++i) {
+            for (int i = 0; i < blockfall::kPauseItemCount; ++i) {
                 interactive = interactive || blockfall::uiPauseItemHit(i, mouseX, mouseY);
             }
         }

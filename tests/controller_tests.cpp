@@ -178,11 +178,24 @@ void test_controller_pause_menu_sound_and_main_menu() {
     BF_TEST_EQ(ui.save.soundEnabled, true);
     BF_TEST(controller.saveDirty());
 
-    // Move to MAIN MENU and confirm.
+    // Move to MUSIC and activate it.
     input = noInput();
     input.down = true;
     controller.handleFrame(input, noGameplay());
     BF_TEST_EQ(ui.pauseIndex, 3);
+    const bool musicBefore = ui.save.musicEnabled;
+    controller.clearSaveDirty();
+    input = noInput();
+    input.confirm = true;
+    controller.handleFrame(input, noGameplay());
+    BF_TEST_EQ(ui.save.musicEnabled, !musicBefore);
+    BF_TEST(controller.saveDirty());
+
+    // Move to MAIN MENU and confirm.
+    input = noInput();
+    input.down = true;
+    controller.handleFrame(input, noGameplay());
+    BF_TEST_EQ(ui.pauseIndex, 4);
     input = noInput();
     input.confirm = true;
     FrameOutcome outcome = controller.handleFrame(input, noGameplay());
@@ -466,8 +479,9 @@ void test_ui_layout_hit_testing() {
     BF_TEST(!blockfall::uiMainMenuMarathonHit(10, 10));
     BF_TEST(blockfall::uiMainMenuSprintHit(300, 300));
     BF_TEST(blockfall::uiPauseItemHit(0, 400, 280));
-    BF_TEST(blockfall::uiPauseItemHit(3, 400, 440));
-    BF_TEST(!blockfall::uiPauseItemHit(4, 400, 440));
+    BF_TEST(blockfall::uiPauseItemHit(3, 400, 430));
+    BF_TEST(blockfall::uiPauseItemHit(4, 400, 480));
+    BF_TEST(!blockfall::uiPauseItemHit(5, 400, 480));
     BF_TEST(blockfall::uiPauseConfirmHit(0, 350, 360));
     BF_TEST(blockfall::uiPauseConfirmHit(1, 550, 360));
     BF_TEST(blockfall::uiResultItemHit(0, 320, 480));

@@ -10,7 +10,8 @@ bool uiPauseItemHit(int index, int x, int y) {
         case 0: return uiPointInRect(x, y, kPauseResumeBounds);
         case 1: return uiPointInRect(x, y, kPauseRestartBounds);
         case 2: return uiPointInRect(x, y, kPauseSoundBounds);
-        case 3: return uiPointInRect(x, y, kPauseMenuBounds);
+        case 3: return uiPointInRect(x, y, kPauseMusicBounds);
+        case 4: return uiPointInRect(x, y, kPauseMenuBounds);
         default: return false;
     }
 }
