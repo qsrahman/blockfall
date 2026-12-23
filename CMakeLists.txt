@@ -156,17 +156,20 @@ target_link_libraries(blockfall_tests
     blockfall_ui
 )
 
-if(MSVC)
-  target_compile_options(blockfall_core PRIVATE /W4)
-  target_compile_options(blockfall_ui PRIVATE /W4)
-  target_compile_options(blockfall PRIVATE /W4)
-  target_compile_options(blockfall_tests PRIVATE /W4)
-else()
-  target_compile_options(blockfall_core PRIVATE -Wall -Wextra -Wpedantic)
-  target_compile_options(blockfall_ui PRIVATE -Wall -Wextra -Wpedantic)
-  target_compile_options(blockfall PRIVATE -Wall -Wextra -Wpedantic)
-  target_compile_options(blockfall_tests PRIVATE -Wall -Wextra -Wpedantic)
-endif()
+option(BLOCKFALL_SANITIZE "Build Blockfall targets with AddressSanitizer and UBSan" OFF)
+
+# Warnings (and sanitizers) apply only to Blockfall-owned targets, never to raylib.
+foreach(target IN ITEMS blockfall_core blockfall_ui blockfall blockfall_tests)
+  if(MSVC)
+    target_compile_options(${target} PRIVATE /W4)
+  else()
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    if(BLOCKFALL_SANITIZE)
+      target_compile_options(${target} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+      target_link_options(${target} PRIVATE -fsanitize=address,undefined)
+    endif()
+  endif()
+endforeach()
 
 enable_testing()
 add_test(NAME blockfall_tests COMMAND blockfall_tests)

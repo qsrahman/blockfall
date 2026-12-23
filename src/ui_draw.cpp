@@ -46,7 +46,8 @@ ButtonVisualState buttonVisual(Rectangle rect, const UiViewState& ui) {
     return ButtonVisualState{hovered, hovered && ui.pointerDown};
 }
 
-void drawPreviewCell(int x, int y, int size, Color fill) {
+// Pixel Gem: upper-left light facet, bright corner wedge, dark lower-right facet.
+void drawGem(int x, int y, int size, Color fill) {
     const float left = static_cast<float>(x);
     const float top = static_cast<float>(y);
     const float right = left + static_cast<float>(size);
@@ -67,6 +68,19 @@ void drawPreviewCell(int x, int y, int size, Color fill) {
     DrawRectangleLinesEx(
         Rectangle{left, top, static_cast<float>(size), static_cast<float>(size)},
         1.0f, mixColor(fill, BLACK, 0.50f));
+}
+
+// Shared button chrome: fill and border react to selection, hover and press.
+ButtonVisualState drawButtonFrame(Rectangle rect, bool selected, const UiViewState& ui,
+                                  Color selectedBorder) {
+    const ButtonVisualState visual = buttonVisual(rect, ui);
+    Color fill = kPanel;
+    if (selected || visual.hovered) fill = kPanelRaised;
+    if (visual.pressed) fill = rgb(48, 63, 96);
+    const Color border = selected ? selectedBorder : (visual.hovered ? kMutedText : kBorder);
+    DrawRectangleRec(rect, fill);
+    DrawRectangleLinesEx(rect, (selected || visual.pressed) ? 3.0f : 2.0f, border);
+    return visual;
 }
 
 }  // namespace
@@ -166,14 +180,7 @@ void drawPanelDivider(int x, int y, int width) {
 
 void drawButton(Rectangle rect, const char* label, bool selected, const UiViewState& ui,
                 bool accent) {
-    const ButtonVisualState visual = buttonVisual(rect, ui);
-    Color fill = kPanel;
-    if (selected || visual.hovered) fill = kPanelRaised;
-    if (visual.pressed) fill = rgb(48, 63, 96);
-    const Color border = selected ? (accent ? kAccentSoft : kAccent)
-                                  : (visual.hovered ? kMutedText : kBorder);
-    DrawRectangleRec(rect, fill);
-    DrawRectangleLinesEx(rect, (selected || visual.pressed) ? 3.0f : 2.0f, border);
+    drawButtonFrame(rect, selected, ui, accent ? kAccentSoft : kAccent);
     if (selected) {
         drawTextCentered(">", Rectangle{rect.x + 4, rect.y, 22, rect.height}, 16, kAccent);
     }
@@ -186,13 +193,7 @@ void drawButton(Rectangle rect, const char* label, bool selected, const UiViewSt
 
 void drawCompactButton(Rectangle rect, const char* label, bool selected, const UiViewState& ui,
                        Color selectedBorder) {
-    const ButtonVisualState visual = buttonVisual(rect, ui);
-    Color fill = kPanel;
-    if (selected || visual.hovered) fill = kPanelRaised;
-    if (visual.pressed) fill = rgb(48, 63, 96);
-    const Color border = selected ? selectedBorder : (visual.hovered ? kMutedText : kBorder);
-    DrawRectangleRec(rect, fill);
-    DrawRectangleLinesEx(rect, (selected || visual.pressed) ? 3.0f : 2.0f, border);
+    drawButtonFrame(rect, selected, ui, selectedBorder);
     // Reserve marker space even when unselected so the label never shifts on selection.
     constexpr int kMarkerGutter = 22;
     if (selected) {
@@ -212,27 +213,7 @@ void drawCell(int x, int y, Color fill, bool ghost) {
         DrawRectangleLinesEx(rect, 2.0f, Fade(fill, 0.62f));
         return;
     }
-
-    // Pixel Gem: upper-left light facet, bright corner wedge, dark lower-right facet.
-    const int inner = kCellSize - 2;
-    const float left = static_cast<float>(x + 1);
-    const float top = static_cast<float>(y + 1);
-    const float right = left + static_cast<float>(inner);
-    const float bottom = top + static_cast<float>(inner);
-    const float corner = static_cast<float>(inner) * 0.62f;
-    const float shade = static_cast<float>(inner) * 0.55f;
-
-    DrawRectangle(x + 1, y + 1, inner, inner, fill);
-    DrawTriangle({left, top}, {right, top}, {left, bottom},
-                 mixColor(fill, WHITE, 0.20f));
-    DrawTriangle({left, top}, {left + corner, top}, {left, top + corner},
-                 mixColor(fill, WHITE, 0.48f));
-    DrawTriangle({right, bottom}, {right - shade, bottom}, {right, bottom - shade},
-                 mixColor(fill, BLACK, 0.36f));
-    DrawLineEx({left, bottom}, {right, top}, 1.0f, mixColor(fill, BLACK, 0.22f));
-    DrawRectangleLinesEx(Rectangle{left, top, static_cast<float>(inner),
-                                   static_cast<float>(inner)},
-                         1.0f, mixColor(fill, BLACK, 0.50f));
+    drawGem(x + 1, y + 1, kCellSize - 2, fill);
 }
 
 void drawPiecePreview(PieceType type, int centerX, int centerY, int cellSize, Color color) {
@@ -252,19 +233,13 @@ void drawPiecePreview(PieceType type, int centerX, int centerY, int cellSize, Co
     for (const Position& offset : offsets) {
         const int x = originX + (offset.x - minX) * cellSize;
         const int y = originY + (offset.y - minY) * cellSize;
-        drawPreviewCell(x + 1, y + 1, cellSize - 2, color);
+        drawGem(x + 1, y + 1, cellSize - 2, color);
     }
 }
 
 void drawMenuModeCard(Rectangle rect, const char* title, const char* description, PieceType icon,
                       bool selected, const UiViewState& ui, Color accentColor) {
-    const ButtonVisualState visual = buttonVisual(rect, ui);
-    Color fill = kPanel;
-    if (selected || visual.hovered) fill = kPanelRaised;
-    if (visual.pressed) fill = rgb(48, 63, 96);
-    const Color border = selected ? accentColor : (visual.hovered ? kMutedText : kBorder);
-    DrawRectangleRec(rect, fill);
-    DrawRectangleLinesEx(rect, (selected || visual.pressed) ? 3.0f : 2.0f, border);
+    const ButtonVisualState visual = drawButtonFrame(rect, selected, ui, accentColor);
 
     if (selected) {
         DrawRectangle(static_cast<int>(rect.x), static_cast<int>(rect.y), 6,

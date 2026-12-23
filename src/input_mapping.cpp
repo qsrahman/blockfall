@@ -10,6 +10,13 @@ bool menuDownHeld(const RawInput& raw) { return raw.arrowDown || raw.keyS; }
 bool menuLeftHeld(const RawInput& raw) { return raw.arrowLeft || raw.keyA; }
 bool menuRightHeld(const RawInput& raw) { return raw.arrowRight || raw.keyD; }
 
+// True on the frame `now` turns on; updates the remembered previous state.
+bool risingEdge(bool now, bool& previous) {
+    const bool pressed = now && !previous;
+    previous = now;
+    return pressed;
+}
+
 bool repeatDue(RepeatState& state, bool held, double deltaSeconds) {
     if (!held) {
         state = {};
@@ -47,79 +54,45 @@ MappedInput InputMapper::poll(const RawInput& raw, double frameDeltaSeconds) {
     InputFrame& frame = mapped.gameplay;
     UiInput& ui = mapped.ui;
 
-    const bool leftPrev = leftDown_;
     const bool left = menuLeftHeld(raw);
-    frame.moveLeftPressed = left && !leftPrev;
+    frame.moveLeftPressed = risingEdge(left, leftDown_);
     frame.moveLeftHeld = left;
-    leftDown_ = left;
 
-    const bool rightPrev = rightDown_;
     const bool right = menuRightHeld(raw);
-    frame.moveRightPressed = right && !rightPrev;
+    frame.moveRightPressed = risingEdge(right, rightDown_);
     frame.moveRightHeld = right;
-    rightDown_ = right;
 
     frame.softDropHeld = menuDownHeld(raw);
-
-    const bool rotateCw = raw.arrowUp || raw.keyX;
-    frame.rotateCwPressed = rotateCw && !rotateCwDown_;
-    rotateCwDown_ = rotateCw;
-
-    const bool rotateCcw = raw.keyZ;
-    frame.rotateCcwPressed = rotateCcw && !rotateCcwDown_;
-    rotateCcwDown_ = rotateCcw;
-
-    const bool hardDrop = raw.keySpace;
-    const bool spacePressed = hardDrop && !hardDropDown_;
-    frame.hardDropPressed = spacePressed;
-    hardDropDown_ = hardDrop;
-
-    const bool hold = raw.keyC || raw.keyLeftShift;
-    frame.holdPressed = hold && !holdDown_;
-    holdDown_ = hold;
-
-    const bool pause = raw.keyP || raw.keyEscape;
-    ui.pause = pause && !pauseDown_;
-    pauseDown_ = pause;
+    frame.rotateCwPressed = risingEdge(raw.arrowUp || raw.keyX, rotateCwDown_);
+    frame.rotateCcwPressed = risingEdge(raw.keyZ, rotateCcwDown_);
+    frame.hardDropPressed = risingEdge(raw.keySpace, hardDropDown_);
+    frame.holdPressed = risingEdge(raw.keyC || raw.keyLeftShift, holdDown_);
+    ui.pause = risingEdge(raw.keyP || raw.keyEscape, pauseDown_);
 
     // UI navigation: fresh presses plus a modest repeat for vertical lists.
     const bool upHeld = menuUpHeld(raw);
-    ui.up = upHeld && !upNavDown_;
-    upNavDown_ = upHeld;
+    ui.up = risingEdge(upHeld, upNavDown_);
     ui.upRepeat = repeatDue(repeatUp_, upHeld, frameDeltaSeconds);
 
     const bool downHeld = menuDownHeld(raw);
-    ui.down = downHeld && !downNavDown_;
-    downNavDown_ = downHeld;
+    ui.down = risingEdge(downHeld, downNavDown_);
     ui.downRepeat = repeatDue(repeatDown_, downHeld, frameDeltaSeconds);
 
     // Left/right are only used for the two-way restart confirmation; keep them
     // edge-triggered so holding a direction cannot flip YES/NO repeatedly.
-    ui.left = left && !leftPrev;
-    ui.right = right && !rightPrev;
+    ui.left = frame.moveLeftPressed;
+    ui.right = frame.moveRightPressed;
 
-    const bool enterPressed = raw.keyEnter && !enterDown_;
-    enterDown_ = raw.keyEnter;
+    const bool enterPressed = risingEdge(raw.keyEnter, enterDown_);
     const bool altHeld = raw.keyLeftAlt || raw.keyRightAlt;
 
-    ui.confirm = (enterPressed && !altHeld) || spacePressed;
-    ui.fullscreen = (raw.keyF11 && !fullscreenDown_) || (altHeld && enterPressed);
-    fullscreenDown_ = raw.keyF11;
-
-    ui.back = raw.keyEscape && !escapeDown_;
-    escapeDown_ = raw.keyEscape;
-
-    ui.quit = raw.keyQ && !quitDown_;
-    quitDown_ = raw.keyQ;
-
-    ui.toggleSound = raw.keyM && !soundDown_;
-    soundDown_ = raw.keyM;
-
-    ui.toggleMusic = raw.keyN && !musicDown_;
-    musicDown_ = raw.keyN;
-
-    ui.restart = raw.keyR && !restartDown_;
-    restartDown_ = raw.keyR;
+    ui.confirm = (enterPressed && !altHeld) || frame.hardDropPressed;
+    ui.fullscreen = risingEdge(raw.keyF11, fullscreenDown_) || (altHeld && enterPressed);
+    ui.back = risingEdge(raw.keyEscape, escapeDown_);
+    ui.quit = risingEdge(raw.keyQ, quitDown_);
+    ui.toggleSound = risingEdge(raw.keyM, soundDown_);
+    ui.toggleMusic = risingEdge(raw.keyN, musicDown_);
+    ui.restart = risingEdge(raw.keyR, restartDown_);
 
     ui.mouseClicked = raw.mouseClicked;
     ui.mouseX = raw.mouseX;
