@@ -129,7 +129,7 @@ void formatAudioStatus(char* out, std::size_t size, const UiViewState& ui) {
 }
 
 Color audioStatusColor(const UiViewState& ui) {
-    return (ui.save.soundEnabled && ui.save.musicEnabled) ? kAccentSoft : kDanger;
+    return (ui.save.soundEnabled && ui.save.musicEnabled) ? kAccentSoft : kMutedText;
 }
 
 void formatBestSprintTime(char* out, std::size_t size, const UiViewState& ui) {
@@ -380,9 +380,9 @@ void drawMainMenu(const Game& /*game*/, const UiViewState& ui) {
     std::snprintf(sound, sizeof(sound), "M  SOUND: %s", onOff(ui.save.soundEnabled));
     std::snprintf(music, sizeof(music), "N  MUSIC: %s", onOff(ui.save.musicEnabled));
     drawTextCentered(sound, Rectangle{0, 594, kVirtualWidth / 2, 24}, 10,
-                     ui.save.soundEnabled ? kAccentSoft : kDanger);
+                     ui.save.soundEnabled ? kAccentSoft : kMutedText);
     drawTextCentered(music, Rectangle{kVirtualWidth / 2, 594, kVirtualWidth / 2, 24}, 10,
-                     ui.save.musicEnabled ? kAccentSoft : kDanger);
+                     ui.save.musicEnabled ? kAccentSoft : kMutedText);
     drawTextCentered("ESC / Q  QUIT", Rectangle{0, 626, kVirtualWidth, 24}, 9, kMutedText);
     drawTextRightFit("v" BLOCKFALL_VERSION, 920, 676, 10, 8, 200, kMutedText);
 }
